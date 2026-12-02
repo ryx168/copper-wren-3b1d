@@ -48,7 +48,7 @@ responder, so the pipeline proves itself green on a fresh fork.
 | secret | needed for |
 |---|---|
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | live calls (`"live": true`); the number must be voice-capable and the account's voice geo-permissions must include the destination country |
-| `ANTHROPIC_API_KEY` | the brain: Claude (`claude-opus-5` at low effort; set `"model"` in the brief to change it) |
+| `ANTHROPIC_API_KEY` | the brain: Claude (`claude-opus-5-5` at low effort; set `"model"` in the brief to change it) |
 | `XAI_API_KEY` | used instead when no Anthropic key is set: Grok, the model behind Grok Bot |
 
 Only the three Twilio values turn a run into a real phone call, and only for a

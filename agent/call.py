@@ -240,6 +240,8 @@ def live_call(call, public_url):
     sid, token, frm = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"))
     if not (sid and token and frm):
         raise SystemExit("live mode needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_PHONE_NUMBER")
+    if frm.isdigit():        # stored without the plus sign; Twilio wants E.164
+        frm = "+" + frm
     limit = int(float(call.brief.get("max_minutes", 5)) * 60)
     res = twilio("POST", "/Calls.json", sid, token, {
         "To": call.brief["to"], "From": call.brief.get("from", frm),

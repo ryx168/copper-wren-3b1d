@@ -13,7 +13,15 @@ import os
 import re
 import urllib.request
 
+try:
+    import anthropic
+except ImportError:      # the dry run needs no packages at all
+    anthropic = None
+
 END_CALL = "<END_CALL>"
+
+# models whose refusals can be routed to a server-side fallback (beta server-side-fallback-2026-07-01)
+FALLBACK_MODELS = ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5")
 
 LANG_NAMES = {
     "en-US": "English", "en-GB": "English", "en-AU": "English",
@@ -73,11 +81,11 @@ class Brain:
         self.brief = brief
         self.system = system_prompt(brief)
         self.model = brief.get("model")
+        self._no_fallback = False
         if os.environ.get("ANTHROPIC_API_KEY"):
-            import anthropic
             self.client = anthropic.Anthropic()
             self.provider = "anthropic"
-            self.model = self.model or "claude-opus-5"
+            self.model = self.model or "claude-opus-5-5"
         elif os.environ.get("XAI_API_KEY"):
             self.client = None
             self.provider = "xai"
@@ -96,10 +104,23 @@ class Brain:
             return self._xai(transcript)
         return self._scripted(transcript)
 
+    def _create(self, **kw):
+        """One Messages request. On the models that have it, a declined turn is handed to
+        Anthropic's server-side fallback model instead of ending the call."""
+        if self.model in FALLBACK_MODELS and not self._no_fallback:
+            try:
+                return self.client.beta.messages.create(
+                    model=self.model, betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kw)
+            except anthropic.BadRequestError as e:   # the beta is refused here: carry on without it
+                print(f"fallback beta refused, continuing without it: {e}", flush=True)
+                self._no_fallback = True
+        return self.client.messages.create(model=self.model, **kw)
+
     def _anthropic(self, transcript):
-        resp = self.client.messages.create(
-            model=self.model,
-            max_tokens=300,
+        resp = self._create(
+            # the spoken line is one or two sentences; the room above that is for the model's
+            # own thinking, which counts against max_tokens and cannot be switched off on Opus 5.5
+            max_tokens=2000,
             system=[{"type": "text", "text": self.system, "cache_control": {"type": "ephemeral"}}],
             messages=_history(transcript),
             output_config={"effort": "low"},   # phone latency matters more than depth here
@@ -149,8 +170,8 @@ class Brain:
     def summarize(self, transcript, status):
         text = "\n".join(f"{'Bot' if w == 'bot' else 'Them'}: {t}" for w, t in transcript)
         if self.provider == "anthropic":
-            resp = self.client.messages.create(
-                model=self.model, max_tokens=600,
+            resp = self._create(
+                max_tokens=2500,
                 output_config={"effort": "low"},
                 messages=[{"role": "user", "content":
                     f"Call goal: {self.brief['goal']}\nCall status: {status}\n\nTranscript:\n{text}\n\n"
