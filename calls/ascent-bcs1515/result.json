@@ -1,7 +1,7 @@
 {
   "id": "ascent-bcs1515",
   "live": false,
-  "finished_at": "2026-12-09 22:29 UTC",
+  "finished_at": "2026-12-09 22:35 UTC",
   "provider": "scripted",
   "model": "scripted",
   "scenarios": [
@@ -29,7 +29,7 @@
         },
         {
           "who": "bot",
-          "text": "(voicemail, said 1x) Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, New Westminster. Strata plan B C S fifteen fifteen. Email: harry at super E solutions dot com. That is H A R R Y, at, super E solutions dot com. Thank you."
+          "text": "(voicemail, said 1x) Strata plan B C S fifteen fifteen. Request: Certificate of Insurance, strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue. This is an automated call on behalf of Harry Ji, the owner of unit number 89 at 935 Ewen Avenue, Coopers Landing, strata plan B C S fifteen fifteen. Harry is arranging his condo unit owner's insurance and would appreciate the following. One: a copy of the strata corporation's current Certificate of Insurance. Two: the current deductibles, in particular for water damage, sewer backup and earthquake. Three: the strata's standard unit definition, the bylaw or schedule, if one exists, so he can confirm what the strata policy covers inside his unit. Please email the documents to harry at super E solutions dot com. Once again: strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue, New Westminster. Email: harry at super E solutions dot com. That is H A R R Y, at, super E solutions dot com. Thank you for your help."
         }
       ]
     },
@@ -67,7 +67,7 @@
         },
         {
           "who": "bot",
-          "text": "(voicemail, said 1x) Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, New Westminster. Strata plan B C S fifteen fifteen. Email: harry at super E solutions dot com. That is H A R R Y, at, super E solutions dot com. Thank you."
+          "text": "(voicemail, said 1x) Strata plan B C S fifteen fifteen. Request: Certificate of Insurance, strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue. This is an automated call on behalf of Harry Ji, the owner of unit number 89 at 935 Ewen Avenue, Coopers Landing, strata plan B C S fifteen fifteen. Harry is arranging his condo unit owner's insurance and would appreciate the following. One: a copy of the strata corporation's current Certificate of Insurance. Two: the current deductibles, in particular for water damage, sewer backup and earthquake. Three: the strata's standard unit definition, the bylaw or schedule, if one exists, so he can confirm what the strata policy covers inside his unit. Please email the documents to harry at super E solutions dot com. Once again: strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue, New Westminster. Email: harry at super E solutions dot com. That is H A R R Y, at, super E solutions dot com. Thank you for your help."
         }
       ]
     },
@@ -109,7 +109,7 @@
         },
         {
           "who": "bot",
-          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+          "text": "Hello, this is about strata plan B C S fifteen fifteen, unit number 89 at 935 Ewen Avenue, Coopers Landing. I am an AI assistant calling on behalf of the owner, Harry Ji. He is arranging his condo unit owner's insurance and needs three things: the strata corporation's current Certificate of Insurance; the current deductibles, in particular for water damage, sewer backup and earthquake; and the strata's standard unit definition, if one exists. Who is the strata manager for this building, please?"
         },
         {
           "who": "them",
@@ -117,7 +117,7 @@
         },
         {
           "who": "bot",
-          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, strata plan B C S fifteen fifteen, email harry at super E solutions dot com."
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Once again: strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue, email harry at super E solutions dot com."
         },
         {
           "who": "them",
@@ -169,7 +169,7 @@
         },
         {
           "who": "bot",
-          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+          "text": "Hello, this is about strata plan B C S fifteen fifteen, unit number 89 at 935 Ewen Avenue, Coopers Landing. I am an AI assistant calling on behalf of the owner, Harry Ji. He is arranging his condo unit owner's insurance and needs three things: the strata corporation's current Certificate of Insurance; the current deductibles, in particular for water damage, sewer backup and earthquake; and the strata's standard unit definition, if one exists. Who is the strata manager for this building, please?"
         },
         {
           "who": "them",
@@ -177,7 +177,7 @@
         },
         {
           "who": "bot",
-          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, strata plan B C S fifteen fifteen, email harry at super E solutions dot com."
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Once again: strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue, email harry at super E solutions dot com."
         },
         {
           "who": "them",
@@ -215,7 +215,7 @@
         },
         {
           "who": "bot",
-          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+          "text": "Hello, this is about strata plan B C S fifteen fifteen, unit number 89 at 935 Ewen Avenue, Coopers Landing. I am an AI assistant calling on behalf of the owner, Harry Ji. He is arranging his condo unit owner's insurance and needs three things: the strata corporation's current Certificate of Insurance; the current deductibles, in particular for water damage, sewer backup and earthquake; and the strata's standard unit definition, if one exists. Who is the strata manager for this building, please?"
         },
         {
           "who": "them",
@@ -223,7 +223,7 @@
         },
         {
           "who": "bot",
-          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, strata plan B C S fifteen fifteen, email harry at super E solutions dot com."
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Once again: strata plan B C S fifteen fifteen, unit number 89, 935 Ewen Avenue, email harry at super E solutions dot com."
         },
         {
           "who": "them",
