@@ -33,7 +33,7 @@ calls/<id>/transcript.md + result.json   committed back to main
    | `max_minutes`, `max_turns` | hard stops; Twilio's `TimeLimit` ends the call at `max_minutes` whatever the model does |
    | `live` | `false` = dry run against a simulated counterpart (`simulate.script`); `true` = really dial |
    | `questions`, `must_not`, `callback` | what to ask, what the bot may never do (payments, sign-ups, account changes, appointments, card/bank/SIN/password), the phone and email it may give |
-   | `voicemail_message` | spoken twice after the beep when a machine answers; needs **no model key** |
+   | `voicemail_message`, `voicemail_times` | spoken after the beep (`voicemail_times`, default 2) when a machine answers; needs **no model key** |
    | `menu` | phone menus: `prefer` (option labels to pick, in order), `avoid`, `fallback` digit, `max_steps` (default 4); after that it leaves the voicemail message |
    | `max_hold_seconds` | how long to wait in a "please hold" queue before speaking the message (default 150) |
    | `no_ai_script` | lines spoken to a person when no model key is set (otherwise the brain talks) |

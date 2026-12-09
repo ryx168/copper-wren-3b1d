@@ -12,7 +12,8 @@
     "Harry emailed bcs1515@ascentpm.com on December 1 and December 7, 2026 and has had no reply",
     "He is buying unit owner's (condo) insurance and the insurer needs these documents",
     "Send the documents to harry@superesolutions.com",
-    "Call-back number: 778-887-8868"
+    "Call-back number: 778-887-8868",
+    "When giving Harry's address, strata number and email, say them twice so they can be written down"
   ],
   "questions": [
     "Who is the strata manager for BCS1515, and what is their direct phone line or email?",
@@ -56,10 +57,10 @@
     "fallback": "0",
     "max_steps": 4
   },
-  "voicemail_message": "Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Thank you.",
+  "voicemail_message": "Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, New Westminster. Strata plan B C S fifteen fifteen. Email: harry at super E solutions dot com. That is H A R R Y, at, super E solutions dot com. Thank you.",
   "no_ai_script": [
     "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?",
-    "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8.",
+    "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8. Once again: Harry Ji, unit 89, 935 Ewen Avenue, strata plan B C S fifteen fifteen, email harry at super E solutions dot com.",
     "Thank you very much for your help. I will pass this on to Harry. Goodbye."
   ],
   "goodbye": "Thank you for your time. Harry can be reached at 7 7 8, 8 8 7, 8 8 6 8. Goodbye.",
@@ -124,5 +125,6 @@
       }
     ]
   },
-  "max_hold_seconds": 150
+  "max_hold_seconds": 150,
+  "voicemail_times": 1
 }
