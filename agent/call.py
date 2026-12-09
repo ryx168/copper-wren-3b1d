@@ -31,6 +31,7 @@ from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).parent))
 from brain import Brain, strip_marker  # noqa: E402
+import router  # noqa: E402
 
 PORT = int(os.environ.get("PORT", "8080"))
 
@@ -70,6 +71,17 @@ class Call:
         self.language = brief.get("language", "en-US")
         self.voice = brief.get("voice") or DEFAULT_VOICE.get(self.language, "Polly.Joanna-Neural")
         self.max_turns = int(brief.get("max_turns", 30))
+        # who answered, and where we are: listen (first seconds) -> menu / vm-wait / talk -> done
+        self.answered_by = ""
+        self.phase = "listen"
+        self.menu_steps = 0
+        self.listen_rounds = 0
+        self.vm_wait_started = None
+        self.outcome = None
+        self.keys = []                # digits pressed, in order
+        self.max_menu_steps = int((brief.get("menu") or {}).get("max_steps", 4))
+        self.hold_since = None
+        self.script_i = 0             # no-AI script position (live call to a person with no model key)
 
     def log(self, who, text):
         stamp = f"{time.time() - self.started:6.1f}s"
@@ -82,6 +94,82 @@ class Call:
     def gather(self, inner):
         return (f'<Gather input="speech" action="/turn" method="POST" language="{self.language}" '
                 f'speechTimeout="auto" actionOnEmptyResult="true">{inner}</Gather>')
+
+    def listen(self, inner=""):
+        """Hear what answered: a greeting, a phone menu or a voicemail greeting."""
+        return (f'<Gather input="speech" action="/listen" method="POST" language="{self.language}" '
+                f'timeout="6" speechTimeout="auto" actionOnEmptyResult="true">{inner}</Gather>')
+
+    # --- the first seconds: who answered? --------------------------------------
+    def opening(self):
+        with self.lock:
+            return self.twiml(self.listen())
+
+    def heard_answer(self, text):
+        with self.lock:
+            if text:
+                self.transcript.append(("them", text))
+                self.log("them", text)
+            # Twilio's AMD judges only the first greeting; after a menu or a queue its verdict is stale
+            amd = "" if (self.menu_steps or self.hold_since) else self.answered_by
+            kind = router.classify(text, amd)
+            print(f"[route] heard as {kind} (amd {self.answered_by or '-'}, menu steps {self.menu_steps}, rounds {self.listen_rounds})", flush=True)
+            if self.menu_steps + self.listen_rounds >= self.max_menu_steps + 4:
+                return self._voicemail("menu_fallback_voicemail", wait=False)
+            if kind == "voicemail":
+                self.phase = "vm-wait"
+                self.vm_wait_started = time.time()
+                return self.twiml('<Pause length="1"/><Redirect method="POST">/vmwait</Redirect>')
+            if kind == "hold":
+                self.hold_since = self.hold_since or time.time()
+                if time.time() - self.hold_since > int(self.brief.get("max_hold_seconds", 150)):
+                    return self._voicemail("hold_timeout_message", wait=False)
+                return self.twiml(self.listen())   # a queue: keep listening, do not count as a menu step
+            if kind == "menu":
+                if self.menu_steps >= self.max_menu_steps:
+                    return self._voicemail("menu_fallback_voicemail", wait=False)
+                d = router.pick_digit(text, self.brief)
+                if d:
+                    self.menu_steps += 1
+                    self.keys.append(d)
+                    self.transcript.append(("bot", f"(pressed {d})"))
+                    self.log("bot", f"(pressed {d})")
+                    return self.twiml(f'<Play digits="w{d}"/>' + self.listen())
+                self.listen_rounds += 1       # no matching option: many menus go to an operator on no input
+                return self.twiml(self.listen())
+            if kind == "human":
+                self.phase = "talk"
+                return self._first_line()
+            self.listen_rounds += 1
+            if self.listen_rounds >= 3:
+                if self.answered_by.startswith("machine"):
+                    return self._voicemail("voicemail_left", wait=False)
+                self.phase = "talk"
+                return self._first_line()
+            return self.twiml(self.listen())
+
+    def vm_wait(self):
+        """Wait for the beep (Twilio's AMD says machine_end_*), at most 25 s, then leave the message."""
+        with self.lock:
+            waited = time.time() - (self.vm_wait_started or time.time())
+            if self.answered_by.startswith("machine_end") or self.answered_by == "unknown" or waited >= 25:
+                return self._voicemail("voicemail_left", wait=False)
+            return self.twiml('<Pause length="1"/><Redirect method="POST">/vmwait</Redirect>')
+
+    def _voicemail(self, outcome, wait):
+        msg = self.brief.get("voicemail_message") or (
+            f"Hello, this is an automated message on behalf of {self.brief['on_behalf_of']}. {self.brief['goal']}")
+        self.phase = "done"
+        self.outcome = outcome
+        self.transcript.append(("bot", f"(voicemail, said twice) {msg}"))
+        self.log("bot", f"(voicemail x2) {msg}")
+        return self.twiml('<Pause length="1"/>' + self.say(msg) + '<Pause length="1"/>' + self.say(msg) + "<Hangup/>")
+
+    def _first_line(self):
+        if self.outcome is None:
+            self.outcome = "spoke_with_person"
+        line, done = strip_marker(self._think())
+        return self._speak(line, done)
 
     @staticmethod
     def twiml(body):
@@ -100,6 +188,11 @@ class Call:
             return self._speak(line, done)
 
     def _think(self):
+        script = self.brief.get("no_ai_script")
+        if self.brain.provider == "scripted" and script:
+            line = script[min(self.script_i, len(script) - 1)]
+            self.script_i += 1
+            return line + (" <END_CALL>" if self.script_i >= len(script) else "")
         try:
             return self.brain.reply(self.transcript)
         except Exception as e:  # a model error must not strand a live call
@@ -172,7 +265,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(403, "bad signature", "text/plain")
         path = self.path.split("?")[0]
         if path == "/voice":
-            return self._reply(200, self.call.first_turn())
+            return self._reply(200, self.call.opening())
+        if path == "/listen":
+            return self._reply(200, self.call.heard_answer(params.get("SpeechResult", "").strip()))
+        if path == "/vmwait":
+            return self._reply(200, self.call.vm_wait())
+        if path == "/amd":
+            self.call.answered_by = params.get("AnsweredBy", "")
+            print(f"[amd] answered by {self.call.answered_by} after {params.get('MachineDetectionDuration', '?')} ms", flush=True)
+            return self._reply(200, "")
         if path == "/turn":
             return self._reply(200, self.call.next_turn(params.get("SpeechResult", "").strip()))
         if path == "/status":
@@ -250,6 +351,11 @@ def live_call(call, public_url):
         "StatusCallbackEvent": "completed",
         "Timeout": str(int(call.brief.get("ring_seconds", 30))),
         "TimeLimit": str(limit),
+        # answering machine detection runs alongside the call; /amd hears the verdict,
+        # DetectMessageEnd waits for the end of a voicemail greeting (the beep)
+        "MachineDetection": "DetectMessageEnd", "AsyncAmd": "true",
+        "AsyncAmdStatusCallback": public_url + "/amd", "AsyncAmdStatusCallbackMethod": "POST",
+        "MachineDetectionTimeout": "30",
     })
     call.sid = res["sid"]
     print(f"[twilio] call {call.sid} -> {call.brief['to']} (status {res['status']})", flush=True)
@@ -260,6 +366,7 @@ def live_call(call, public_url):
         if info["status"] in TERMINAL:
             call.status = info["status"]
             call.duration = int(info.get("duration") or 0)
+            call.answered_by = call.answered_by or (info.get("answered_by") or "")
             call.ended.set()
     if not call.ended.is_set():
         call.status = "timeout"
@@ -270,14 +377,18 @@ def live_call(call, public_url):
 
 
 # --- dry run: a simulated counterpart drives the same webhooks ------------------
-def simulate(call):
-    sim = call.brief.get("simulate", {})
-    lines = list(sim.get("script") or [
-        "Hello, how can I help you?",
-        "Sure, let me check. Yes, that works.",
-        "That's right.",
-        "You're welcome, goodbye.",
-    ])
+DEFAULT_SCENARIO = {"name": "person", "amd": "human", "answer": ["Hello, how can I help you?"],
+                    "script": ["Sure, let me check. Yes, that works.", "That's right.", "You're welcome, goodbye."]}
+
+
+def simulate(call, sc):
+    """Play one scenario against the real webhook code. Nothing is dialled.
+
+    sc = {"name", "amd": what Twilio's AMD would report ("human", "machine_end_beep", ...),
+          "answer": [what is heard at each /listen step: greeting, menu prompts, voicemail greeting],
+          "script": [what a person says on each /turn]}
+    """
+    answers, script = list(sc.get("answer") or []), list(sc.get("script") or [])
     base = f"http://127.0.0.1:{PORT}"
 
     def post(path, form):
@@ -285,45 +396,93 @@ def simulate(call):
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.read().decode()
 
-    def parse(xml):
+    xml = post("/voice", {"CallSid": "SIMULATED", "CallStatus": "in-progress"})
+    amd_sent = False
+    for _ in range(80):
         root = ET.fromstring(xml)
-        return root.find("Gather") is not None, root.find("Hangup") is not None
-
-    expects, hangup = parse(post("/voice", {"CallSid": "SIMULATED", "CallStatus": "in-progress"}))
-    turns = 0
-    while expects and not hangup and turns < call.max_turns + 2:
-        heard = lines.pop(0) if lines else "Okay, thank you, bye."
-        expects, hangup = parse(post("/turn", {"CallSid": "SIMULATED", "SpeechResult": heard, "Confidence": "0.9"}))
-        turns += 1
-    call.status = "completed" if hangup else "simulator-ended"
+        if root.find("Hangup") is not None:
+            call.status = "completed"
+            break
+        g = root.find("Gather")
+        red = root.find("Redirect")
+        if g is not None and g.get("action") == "/listen":
+            heard = answers.pop(0) if answers else ""
+            if not amd_sent and sc.get("amd"):        # AMD's verdict lands while the greeting plays
+                post("/amd", {"CallSid": "SIMULATED", "AnsweredBy": sc["amd"], "MachineDetectionDuration": "3100"})
+                amd_sent = True
+            xml = post("/listen", {"CallSid": "SIMULATED", "SpeechResult": heard, "Confidence": "0.9"})
+        elif g is not None:
+            heard = script.pop(0) if script else "Okay, thank you, bye."
+            xml = post("/turn", {"CallSid": "SIMULATED", "SpeechResult": heard, "Confidence": "0.9"})
+        elif red is not None:
+            time.sleep(0.05)
+            if call.vm_wait_started:                      # pretend the beep came after a few redirects
+                call.vm_wait_started -= 6
+            xml = post(red.text, {"CallSid": "SIMULATED"})
+        else:
+            call.status = "simulator-ended"
+            break
+    else:
+        call.status = "simulator-loop"
+    if not call.answered_by:
+        call.answered_by = sc.get("amd", "")
     call.duration = int(time.time() - call.started)
     call.ended.set()
 
 
 # --- output -----------------------------------------------------------------------
-def write_outputs(call, brief_path):
-    out = brief_path.parent / brief_path.stem
-    out.mkdir(parents=True, exist_ok=True)
+def outcome_of(call):
+    if call.status in ("busy", "no-answer", "failed", "canceled", "timeout"):
+        return call.status.replace("-", "_")
+    return call.outcome or ("spoke_with_person" if any(w == "them" for w, _ in call.transcript) else "no_conversation")
+
+
+def call_record(call, label):
     try:
         summary = call.brain.summarize(call.transcript, call.status)
     except Exception as e:
         summary = f"(summary failed: {e})"
-    when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    md = [f"# Call: {brief_path.stem}", "",
-          f"- **To:** {call.brief.get('to_name', '')} {call.brief['to'] if call.live else '(dry run, no number dialled)'}",
-          f"- **Goal:** {call.brief['goal']}",
-          f"- **When:** {when}",
-          f"- **Mode:** {'live' if call.live else 'dry run'} · brain: {call.brain.provider}/{call.brain.model}",
-          f"- **Status:** {call.status}" + (f", {call.duration}s" if call.duration is not None else ""),
-          "", "## Summary", "", summary, "", "## Transcript", ""]
-    md += [f"**{'Bot' if w == 'bot' else 'Them'}:** {t}  " for w, t in call.transcript]
-    (out / "transcript.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    (out / "result.json").write_text(json.dumps({
-        "id": brief_path.stem, "live": call.live, "status": call.status, "duration_s": call.duration,
-        "call_sid": call.sid, "provider": call.brain.provider, "model": call.brain.model,
-        "turns": len(call.transcript), "summary": summary, "finished_at": when,
+    them = [t for w, t in call.transcript if w == "them"]
+    return {
+        "scenario": label, "status": call.status, "answered_by": call.answered_by or None,
+        "duration_s": call.duration, "call_sid": call.sid, "outcome": outcome_of(call),
+        "keys_pressed": call.keys, "facts_heard": router.extract(them),
+        "summary": summary,
+        "follow_ups": (["Check the transcript for names and numbers they gave; watch the call-back email for the documents"]
+                       if outcome_of(call) == "spoke_with_person" else
+                       [f"Watch {call.brief['callback'].get('email', '')} and {call.brief['callback'].get('phone', '')} for a reply"]
+                       if call.brief.get("callback") else []),
         "transcript": [{"who": w, "text": t} for w, t in call.transcript],
-    }, indent=2, ensure_ascii=False), encoding="utf-8")
+    }
+
+
+def write_outputs(runs, brief_path, live):
+    """runs = [(label, call)]. One transcript.md + result.json per brief (all dry-run scenarios together)."""
+    out = brief_path.parent / brief_path.stem
+    out.mkdir(parents=True, exist_ok=True)
+    when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    first = runs[0][1]
+    recs = [call_record(c, label) for label, c in runs]
+    md = [f"# Call: {brief_path.stem}", "",
+          f"- **To:** {first.brief.get('to_name', '')} {first.brief['to'] if live else '(dry run, no number dialled)'}",
+          f"- **Goal:** {first.brief['goal']}",
+          f"- **When:** {when}",
+          f"- **Mode:** {'live' if live else 'dry run'} · brain: {first.brain.provider}/{first.brain.model}", ""]
+    for (label, c), r in zip(runs, recs):
+        md += [f"## {'Call' if live else 'Scenario: ' + label}", "",
+               f"- **Status:** {r['status']}" + (f", {r['duration_s']}s" if r['duration_s'] is not None else ""),
+               f"- **Answered by:** {r['answered_by'] or '-'} · **Outcome:** {r['outcome']}"
+               + (f" · **Keys:** {' '.join(r['keys_pressed'])}" if r['keys_pressed'] else ""),
+               f"- **Call SID:** {r['call_sid'] or '-'}", "", r["summary"], ""]
+        fh = r["facts_heard"]
+        if any(fh.values()):
+            md += [f"Heard: emails {fh['emails']} · phones {fh['phones']} · dates {fh['dates']}", ""]
+        md += [f"**{'Bot' if w == 'bot' else 'Them'}:** {t}  " for w, t in c.transcript] + [""]
+    (out / "transcript.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    result = {"id": brief_path.stem, "live": live, "finished_at": when,
+              "provider": first.brain.provider, "model": first.brain.model}
+    result.update(recs[0] if live else {"scenarios": recs})
+    (out / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nwrote {out / 'transcript.md'} and result.json", flush=True)
     step = os.environ.get("GITHUB_STEP_SUMMARY")
     if step:
@@ -345,11 +504,11 @@ def main():
     if a.live and not brief.get("live"):
         print('--live given but the brief has no "live": true; running a dry run instead', flush=True)
 
-    call = Call(brief, live)
-    print(f"mode: {'LIVE' if live else 'dry run'} · brain: {call.brain.provider}/{call.brain.model} · "
-          f"language {call.language} · voice {call.voice}", flush=True)
-    srv = serve(call)
+    runs = []
     if live:
+        call = Call(brief, True)
+        print(f"mode: LIVE · brain: {call.brain.provider}/{call.brain.model} · language {call.language} · voice {call.voice}", flush=True)
+        srv = serve(call)
         tunnel, public_url = open_tunnel()
         Handler.public_url = public_url
         Handler.auth_token = os.environ.get("TWILIO_AUTH_TOKEN", "")
@@ -358,11 +517,23 @@ def main():
             live_call(call, public_url)
         finally:
             tunnel.kill()
+        srv.shutdown()
+        runs.append(("live", call))
     else:
-        simulate(call)
-    srv.shutdown()
-    write_outputs(call, brief_path)
-    print(f"done: {call.status}", flush=True)
+        sim = brief.get("simulate", {})
+        scenarios = sim.get("scenarios") or [dict(DEFAULT_SCENARIO, script=sim.get("script") or DEFAULT_SCENARIO["script"])]
+        srv = None
+        for sc in scenarios:
+            call = Call(brief, False)
+            print(f"\n=== dry run: {sc.get('name', '?')} · brain: {call.brain.provider}/{call.brain.model} ===", flush=True)
+            if srv is None:
+                srv = serve(call)
+            Handler.call = call
+            simulate(call, sc)
+            runs.append((sc.get("name", "scenario"), call))
+        srv.shutdown()
+    write_outputs(runs, brief_path, live)
+    print("done: " + ", ".join(f"{l}={outcome_of(c)}" for l, c in runs), flush=True)
 
 
 if __name__ == "__main__":

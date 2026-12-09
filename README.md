@@ -32,6 +32,21 @@ calls/<id>/transcript.md + result.json   committed back to main
    | `disclose_ai` | `true` (default): the first line says it is an AI assistant calling on behalf of you |
    | `max_minutes`, `max_turns` | hard stops; Twilio's `TimeLimit` ends the call at `max_minutes` whatever the model does |
    | `live` | `false` = dry run against a simulated counterpart (`simulate.script`); `true` = really dial |
+   | `questions`, `must_not`, `callback` | what to ask, what the bot may never do (payments, sign-ups, account changes, appointments, card/bank/SIN/password), the phone and email it may give |
+   | `voicemail_message` | spoken twice after the beep when a machine answers; needs **no model key** |
+   | `menu` | phone menus: `prefer` (option labels to pick, in order), `avoid`, `fallback` digit, `max_steps` (default 4); after that it leaves the voicemail message |
+   | `max_hold_seconds` | how long to wait in a "please hold" queue before speaking the message (default 150) |
+   | `no_ai_script` | lines spoken to a person when no model key is set (otherwise the brain talks) |
+   | `simulate.scenarios` | dry-run cases: `{name, amd, answer: [greeting / menu prompts], script: [what a person says]}` |
+
+   How a live call starts: the bot first **listens**. Twilio's answering-machine detection
+   (`DetectMessageEnd`, async) runs alongside. What it hears decides the path: a phone menu
+   (it presses the best matching digit), a hold queue (keeps listening), a voicemail greeting
+   (waits for the beep, says `voicemail_message` twice, hangs up), or a person (says it is an
+   AI assistant, then talks). `result.json` records `answered_by`, `outcome`
+   (`voicemail_left`, `spoke_with_person`, `menu_fallback_voicemail`, `hold_timeout_message`,
+   `busy`, `no_answer`, ...), `keys_pressed`, emails/phones/dates heard, and follow-ups.
+   No audio is recorded.
 
 2. Push it. The workflow runs the brief, prints every turn to the job log as it
    happens (that is the live transcript), and commits `calls/<id>/transcript.md`

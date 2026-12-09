@@ -1,0 +1,239 @@
+{
+  "id": "ascent-bcs1515",
+  "live": false,
+  "finished_at": "2026-12-09 22:26 UTC",
+  "provider": "scripted",
+  "model": "scripted",
+  "scenarios": [
+    {
+      "scenario": "voicemail",
+      "status": "completed",
+      "answered_by": "machine_end_beep",
+      "duration_s": 0,
+      "call_sid": null,
+      "outcome": "voicemail_left",
+      "keys_pressed": [],
+      "facts_heard": {
+        "emails": [],
+        "phones": [],
+        "dates": []
+      },
+      "summary": "Status: completed. Scripted dry run, 2 turns; no model was used.",
+      "follow_ups": [
+        "Watch harry@superesolutions.com and 778-887-8868 for a reply"
+      ],
+      "transcript": [
+        {
+          "who": "them",
+          "text": "You have reached Ascent. Our office is closed. Please leave your name, number and strata plan after the tone."
+        },
+        {
+          "who": "bot",
+          "text": "(voicemail, said twice) Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Thank you."
+        }
+      ]
+    },
+    {
+      "scenario": "menu then voicemail",
+      "status": "completed",
+      "answered_by": "machine_end_beep",
+      "duration_s": 0,
+      "call_sid": null,
+      "outcome": "voicemail_left",
+      "keys_pressed": [
+        "2"
+      ],
+      "facts_heard": {
+        "emails": [],
+        "phones": [],
+        "dates": []
+      },
+      "summary": "Status: completed. Scripted dry run, 4 turns; no model was used.",
+      "follow_ups": [
+        "Watch harry@superesolutions.com and 778-887-8868 for a reply"
+      ],
+      "transcript": [
+        {
+          "who": "them",
+          "text": "Thank you for calling Ascent Real Estate Management. If this is an emergency, press 9. For rental properties, press 1. For strata management, press 2. For accounting, press 3."
+        },
+        {
+          "who": "bot",
+          "text": "(pressed 2)"
+        },
+        {
+          "who": "them",
+          "text": "You have reached the strata management team. All of our managers are busy. Please leave a message after the tone."
+        },
+        {
+          "who": "bot",
+          "text": "(voicemail, said twice) Hello, this is a message on behalf of Harry Ji, owner of unit 89 at 935 Ewen Avenue, New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. This is an automated call. Harry emailed B C S fifteen fifteen at ascent P M dot com on December 1st and December 7th, asking for the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, so he can buy his unit owner's insurance. Please email them to harry at super E solutions dot com, or call him back at 7 7 8, 8 8 7, 8 8 6 8. Thank you."
+        }
+      ]
+    },
+    {
+      "scenario": "menu then hold queue",
+      "status": "completed",
+      "answered_by": "machine_end_other",
+      "duration_s": 0,
+      "call_sid": null,
+      "outcome": "spoke_with_person",
+      "keys_pressed": [
+        "2"
+      ],
+      "facts_heard": {
+        "emails": [],
+        "phones": [],
+        "dates": []
+      },
+      "summary": "Status: completed. Scripted dry run, 9 turns; no model was used.",
+      "follow_ups": [
+        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+      ],
+      "transcript": [
+        {
+          "who": "them",
+          "text": "Thank you for calling Ascent. For strata management press 2."
+        },
+        {
+          "who": "bot",
+          "text": "(pressed 2)"
+        },
+        {
+          "who": "them",
+          "text": "Please hold, your call is important to us. The next available representative will be with you shortly."
+        },
+        {
+          "who": "them",
+          "text": "Ascent strata, this is Tom."
+        },
+        {
+          "who": "bot",
+          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+        },
+        {
+          "who": "them",
+          "text": "Okay, I can pass that on."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8."
+        },
+        {
+          "who": "them",
+          "text": "Bye."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you very much for your help. I will pass this on to Harry. Goodbye."
+        }
+      ]
+    },
+    {
+      "scenario": "menu then person",
+      "status": "completed",
+      "answered_by": "human",
+      "duration_s": 0,
+      "call_sid": null,
+      "outcome": "spoke_with_person",
+      "keys_pressed": [
+        "2"
+      ],
+      "facts_heard": {
+        "emails": [
+          "mchen@ascentpm.com"
+        ],
+        "phones": [
+          "604 431 1800 extension 245"
+        ],
+        "dates": [
+          "Friday"
+        ]
+      },
+      "summary": "Status: completed. Scripted dry run, 8 turns; no model was used.",
+      "follow_ups": [
+        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+      ],
+      "transcript": [
+        {
+          "who": "them",
+          "text": "Thank you for calling Ascent. For leasing press 1. For strata services press 2. For all other inquiries press 0."
+        },
+        {
+          "who": "bot",
+          "text": "(pressed 2)"
+        },
+        {
+          "who": "them",
+          "text": "Ascent strata services, this is Karen, how can I help?"
+        },
+        {
+          "who": "bot",
+          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+        },
+        {
+          "who": "them",
+          "text": "That would be Mike Chen. His email is mchen at ascentpm dot com, and his line is 604 431 1800 extension 245."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8."
+        },
+        {
+          "who": "them",
+          "text": "Sure, I can forward that to Mike and he can send them over by Friday."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you very much for your help. I will pass this on to Harry. Goodbye."
+        }
+      ]
+    },
+    {
+      "scenario": "person answers",
+      "status": "completed",
+      "answered_by": "human",
+      "duration_s": 0,
+      "call_sid": null,
+      "outcome": "spoke_with_person",
+      "keys_pressed": [],
+      "facts_heard": {
+        "emails": [],
+        "phones": [],
+        "dates": [
+          "today"
+        ]
+      },
+      "summary": "Status: completed. Scripted dry run, 6 turns; no model was used.",
+      "follow_ups": [
+        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+      ],
+      "transcript": [
+        {
+          "who": "them",
+          "text": "Good afternoon, Ascent, Lisa speaking."
+        },
+        {
+          "who": "bot",
+          "text": "Hello, this is an AI assistant calling on behalf of Harry Ji, the owner of unit 89 at 935 Ewen Avenue in New Westminster, strata plan B C S fifteen fifteen, Coopers Landing. He needs the strata's Certificate of Insurance, the deductible amounts including water damage, and the standard unit definition, to buy his unit owner's insurance. Who is the strata manager for this building, please?"
+        },
+        {
+          "who": "them",
+          "text": "Let me look. BCS1515 is managed by Jason Lee."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you. Could the documents please be emailed to harry at super E solutions dot com? That is H A R R Y, at, super E solutions dot com. Harry can also be reached at 7 7 8, 8 8 7, 8 8 6 8."
+        },
+        {
+          "who": "them",
+          "text": "Yes, I'll send the insurance certificate to that email today."
+        },
+        {
+          "who": "bot",
+          "text": "Thank you very much for your help. I will pass this on to Harry. Goodbye."
+        }
+      ]
+    }
+  ]
+}

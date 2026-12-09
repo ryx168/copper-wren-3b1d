@@ -1,0 +1,104 @@
+"""What answered the phone, and what to press.
+
+Pure functions, no network and no model: the voicemail and phone-menu paths
+must work with no AI key at all.
+
+  classify(text, answered_by) -> "menu" | "voicemail" | "hold" | "human" | "unclear"
+  pick_digit(text, brief)     -> "1".."9", "0", "#", "*" or None (wait / no match)
+  extract(lines)              -> {"emails": [...], "phones": [...], "dates": [...]}
+"""
+import re
+
+NUM_WORDS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+             "six": "6", "seven": "7", "eight": "8", "nine": "9", "pound": "#", "hash": "#", "star": "*"}
+
+MENU_CUES = ("press", "dial", "extension", "option", "menu", "for english", "para español", "pour le français",
+             "directory", "if you know your party")
+VOICEMAIL_CUES = ("leave a message", "leave your message", "after the tone", "after the beep", "at the tone",
+                  "not available", "unavailable", "voicemail", "voice mail", "mailbox", "record your message",
+                  "please leave", "can't take your call", "cannot take your call", "away from")
+HOLD_CUES = ("please hold", "please stay on the line", "remain on the line", "next available", "your call is important",
+             "in the queue", "in queue", "all of our agents", "all agents are", "all our representatives", "transferring",
+             "will be with you", "estimated wait")
+HUMAN_CUES = ("how can i help", "how may i help", "speaking", "this is", "hello", "good morning", "good afternoon",
+              "can i help", "may i help")
+
+
+def _norm(text):
+    t = " " + (text or "").lower() + " "
+    for w, d in NUM_WORDS.items():
+        t = re.sub(rf"\b{w}\b", d, t)
+    return re.sub(r"\s+", " ", t)
+
+
+def classify(text, answered_by=""):
+    """Decide from what we heard after the line connected (plus Twilio's AMD guess, if any)."""
+    t = _norm(text)
+    ab = (answered_by or "").lower()
+    if any(c in t for c in VOICEMAIL_CUES):
+        return "voicemail"
+    if any(c in t for c in HOLD_CUES):
+        return "hold"
+    if any(c in t for c in MENU_CUES) and re.search(r"(press|dial|option)\s*[0-9#*]|[0-9]\s*(for|to)\b|\bfor\b.{0,40}\bpress\b", t):
+        return "menu"
+    if ab == "human":
+        return "human"
+    if ab.startswith("machine") or ab == "fax":
+        return "voicemail" if t.strip() else "unclear"
+    words = len(t.split())
+    if t.strip() and (words <= 14 or any(c in t for c in HUMAN_CUES)):
+        return "human"
+    return "unclear"
+
+
+def menu_options(text):
+    """[(digit, label)] from 'press 1 for sales', 'for sales press 1', 'to reach sales, press 1'."""
+    t = _norm(text)
+    out = []
+    for m in re.finditer(r"(?:press|dial|option)\s*([0-9#*])\s*(?:for|to)?\s*([a-z ,'&-]{2,60}?)(?=[.,;]| press| dial| option|$)", t):
+        out.append((m.group(1), m.group(2).strip(" ,")))
+    for m in re.finditer(r"(?:for|to reach|to speak (?:to|with)|if you (?:are|have|want|would like)[a-z ]{0,20}?)\s*([a-z ,'&-]{2,60}?)[, ]*(?:please )?(?:press|dial)\s*([0-9#*])", t):
+        out.append((m.group(2), m.group(1).strip(" ,")))
+    seen, uniq = set(), []
+    for d, label in out:
+        if (d, label) not in seen:
+            seen.add((d, label))
+            uniq.append((d, label))
+    return uniq
+
+
+def pick_digit(text, brief):
+    """Choose the option whose label best matches the brief's menu keywords (in order of preference).
+
+    brief["menu"] = {"prefer": ["strata", "property manag", "manager", "operator", "reception", "other"],
+                     "avoid": ["rent", "leasing", "emergency"], "fallback": "0"}
+    Returns None when nothing matches and no fallback digit is offered in the menu.
+    """
+    menu = brief.get("menu") or {}
+    prefer = [p.lower() for p in menu.get("prefer", ["operator", "reception", "other", "general"])]
+    avoid = [a.lower() for a in menu.get("avoid", [])]
+    opts = [(d, l) for d, l in menu_options(text) if not any(a in l for a in avoid)]
+    for p in prefer:
+        for d, label in opts:
+            if p in label:
+                return d
+    fb = str(menu.get("fallback", "0"))
+    t = _norm(text)
+    if fb and (any(d == fb for d, _ in opts) or re.search(rf"(press|dial)\s*{re.escape(fb)}\b", t)):
+        return fb
+    return None
+
+
+EMAIL = re.compile(r"[a-z0-9._%+-]+\s*(?:@|\bat\b)\s*[a-z0-9-]+(?:\s*(?:\.|\bdot\b)\s*[a-z]{2,})+", re.I)
+PHONE = re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?:\s*(?:ext|extension|x)\.?\s*\d{1,5})?", re.I)
+DATE = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b"
+                  r"|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow)\b", re.I)
+
+
+def extract(lines):
+    """Emails, phone numbers and dates the other party said (speech-to-text, so read them as hints)."""
+    text = " ".join(lines)
+    emails = [re.sub(r"\s*\bdot\b\s*", ".", re.sub(r"\s*\bat\b\s*", "@", e, flags=re.I), flags=re.I).replace(" ", "")
+              for e in EMAIL.findall(text)]
+    return {"emails": sorted(set(emails)), "phones": sorted(set(p.strip() for p in PHONE.findall(text))),
+            "dates": sorted(set(d.strip() for d in DATE.findall(text)))}

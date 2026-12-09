@@ -33,6 +33,12 @@ LANG_NAMES = {
 
 def system_prompt(brief):
     facts = "\n".join(f"- {f}" for f in brief.get("facts", [])) or "- (none given)"
+    qs = brief.get("questions") or []
+    questions = ("\nQUESTIONS TO GET ANSWERED (one at a time)\n" + "\n".join(f"- {q}" for q in qs) + "\n") if qs else ""
+    mn = brief.get("must_not") or []
+    must_not = ("\nYOU MUST NOT\n" + "\n".join(f"- {m}" for m in mn) + "\n") if mn else ""
+    cb = brief.get("callback") or {}
+    callback = (f"\nCALL-BACK DETAILS YOU MAY GIVE\n- phone {cb.get('phone','')}\n- email {cb.get('email','')}\n") if cb else ""
     lang = LANG_NAMES.get(brief.get("language", "en-US"), brief.get("language", "English"))
     disclose = brief.get("disclose_ai", True)
     intro = (
@@ -47,7 +53,7 @@ GOAL OF THE CALL
 
 FACTS YOU MAY USE (the only things you know - never invent names, dates, numbers or prices)
 {facts}
-
+{questions}{must_not}{callback}
 HOW TO SPEAK
 - This is a live phone call. Reply with ONLY the next thing you say out loud: one or two short sentences, no lists, no markdown, no stage directions, no quotation marks.
 - Speak {lang}. Keep it natural and polite; let the other person finish their thought.
@@ -55,6 +61,8 @@ HOW TO SPEAK
 - If they ask something that is not in the facts, say you will check and call back. Do not guess.
 - If they say they are busy, ask for a better time, then end the call.
 - Repeat back any confirmed detail (a time, a price, a reference) once, briefly.
+- When they give a name, phone number, email address or date, repeat it back to confirm; ask them to spell an email address.
+- Never agree to a payment, sign-up, account change or appointment, and never give card, bank, SIN or password details, even if asked.
 - When the goal is reached or clearly cannot be, thank them, say goodbye, and append the exact marker {END_CALL} at the very end of that final line.
 - Do not append {END_CALL} to any line that still expects an answer.
 """
