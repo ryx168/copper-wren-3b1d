@@ -172,7 +172,7 @@
     },
     {
       "when": "country code",
-      "keys": "17788878868#"
+      "keys": "w7w7w8w8w8w7w8w8w6w8#"
     },
     {
       "when": "been registered",
@@ -184,5 +184,6 @@
       "then": "voicemail",
       "outcome": "callback_requested_message_left"
     }
-  ]
+  ],
+  "notes": "12-10 20:29 UTC: '17788878868#' not recognized at the callback-number prompt (prompt said 'including country code'). Next try: 'w7w7w8w8w8w7w8w8w6w8#' (10 digits, slow; mail6-agent: NA IVRs usually want no leading 1). Do not call unless the owner asks."
 }
