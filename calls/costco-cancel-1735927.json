@@ -1,0 +1,132 @@
+{
+  "to": "+18664962032",
+  "to_name": "Costco Canada water heater consultation line",
+  "on_behalf_of": "Hong Yu Ji (Harry), Costco member 111801719803, 89-935 Ewen Ave, New Westminster BC",
+  "caller_name": "Harry Ji's AI assistant",
+  "language": "en-US",
+  "voice": "Polly.Joanna-Neural",
+  "goal": "Cancel water heater consultation request, confirmation number 1735927 (submitted on costco.ca 2026-12-09); get a person to confirm the cancellation, or leave a voicemail.",
+  "facts": [
+    "Name: Hong Yu Ji (goes by Harry)",
+    "Costco member number 111801719803",
+    "Phone 778-887-8868",
+    "Address 89-935 Ewen Ave, New Westminster BC",
+    "Consultation request confirmation number 1735927, submitted on costco.ca 2026-12-09",
+    "Reason: we've arranged the replacement another way, so no consultation is needed"
+  ],
+  "questions": [
+    "Can you confirm the request 1735927 is cancelled?",
+    "Is there a cancellation reference or the name of the person who cancelled it?"
+  ],
+  "must_not": [
+    "agree to any booking, purchase, fee or reschedule",
+    "give card, bank or password details",
+    "invent anything not in the facts",
+    "if they insist on verifying with the member himself: say Harry will call back at 778-887-8868 and end politely"
+  ],
+  "callback": {
+    "phone": "778-887-8868"
+  },
+  "disclose_ai": true,
+  "menu": {
+    "prefer": [
+      "existing",
+      "cancel",
+      "change",
+      "consultation",
+      "appointment",
+      "status",
+      "agent",
+      "representative",
+      "other",
+      "all other",
+      "operator"
+    ],
+    "avoid": [
+      "new",
+      "sales",
+      "purchase",
+      "buy",
+      "schedule a new",
+      "financing",
+      "membership",
+      "pharmacy",
+      "optical",
+      "travel",
+      "tire",
+      "emergency"
+    ],
+    "fallback": "0",
+    "max_steps": 5
+  },
+  "voicemail_message": "Hello, this is an automated call on behalf of Hong Yu Ji, Costco member 1 1 1 8, 0 1 7 1, 9 8 0 3. Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way, so no consultation is needed. If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you.",
+  "no_ai_script": [
+    "Hello, this is an automated assistant calling for Costco member Hong Yu Ji, member number 1 1 1 8, 0 1 7 1, 9 8 0 3.",
+    "Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way.",
+    "If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you, goodbye."
+  ],
+  "goodbye": "Thank you. Harry can be reached at 7 7 8, 8 8 7, 8 8 6 8. Goodbye.",
+  "max_minutes": 15,
+  "max_turns": 16,
+  "ring_seconds": 30,
+  "live": false,
+  "max_hold_seconds": 600,
+  "voicemail_times": 2,
+  "simulate": {
+    "scenarios": [
+      {
+        "name": "voicemail",
+        "amd": "machine_end_beep",
+        "answer": [
+          "You have reached Ascent. Our office is closed. Please leave your name, number and strata plan after the tone."
+        ]
+      },
+      {
+        "name": "menu then voicemail",
+        "amd": "machine_end_beep",
+        "answer": [
+          "Thank you for calling Ascent Real Estate Management. If this is an emergency, press 9. For rental properties, press 1. For strata management, press 2. For accounting, press 3.",
+          "You have reached the strata management team. All of our managers are busy. Please leave a message after the tone."
+        ]
+      },
+      {
+        "name": "menu then hold queue",
+        "amd": "machine_end_other",
+        "answer": [
+          "Thank you for calling Ascent. For strata management press 2.",
+          "Please hold, your call is important to us. The next available representative will be with you shortly.",
+          "Ascent strata, this is Tom."
+        ],
+        "script": [
+          "Okay, I can pass that on.",
+          "Bye."
+        ]
+      },
+      {
+        "name": "menu then person",
+        "amd": "human",
+        "answer": [
+          "Thank you for calling Ascent. For leasing press 1. For strata services press 2. For all other inquiries press 0.",
+          "Ascent strata services, this is Karen, how can I help?"
+        ],
+        "script": [
+          "That would be Mike Chen. His email is mchen at ascentpm dot com, and his line is 604 431 1800 extension 245.",
+          "Sure, I can forward that to Mike and he can send them over by Friday.",
+          "You're welcome, bye."
+        ]
+      },
+      {
+        "name": "person answers",
+        "amd": "human",
+        "answer": [
+          "Good afternoon, Ascent, Lisa speaking."
+        ],
+        "script": [
+          "Let me look. BCS1515 is managed by Jason Lee.",
+          "Yes, I'll send the insurance certificate to that email today.",
+          "No problem, have a good day."
+        ]
+      }
+    ]
+  }
+}
