@@ -1,17 +1,20 @@
 {
   "id": "teamviewer-licence-transfer",
   "live": true,
-  "finished_at": "2026-12-10 20:22 UTC",
+  "finished_at": "2026-12-10 20:31 UTC",
   "provider": "scripted",
   "model": "scripted",
   "scenario": "live",
   "status": "completed",
   "answered_by": "machine_end_other",
-  "duration_s": 89,
-  "call_sid": "CAeef5330c180375adf2acc0ed8fe456af",
+  "duration_s": 113,
+  "call_sid": "CAb55c6a2f6303980453c6db2f76b9dd77",
   "outcome": "spoke_with_person",
   "keys_pressed": [
-    "3"
+    "3",
+    "1",
+    "2",
+    "17788878868#"
   ],
   "facts_heard": {
     "emails": [
@@ -20,18 +23,18 @@
     "phones": [],
     "dates": []
   },
-  "summary": "Status: completed. 10 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "summary": "Status: completed. 16 turns; no model key, so no AI summary (fixed lines and voicemail only).",
   "follow_ups": [
     "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
   ],
   "transcript": [
     {
       "who": "them",
-      "text": "Thank you for calling team viewer. Please listen carefully to the following options, as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.org,"
+      "text": "Thank you for calling team viewer. Please listen carefully to the following options as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.org or press 1."
     },
     {
       "who": "them",
-      "text": "Or press 1 to speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3."
+      "text": "Speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3."
     },
     {
       "who": "bot",
@@ -39,7 +42,43 @@
     },
     {
       "who": "them",
+      "text": "Connection."
+    },
+    {
+      "who": "them",
       "text": "Foreign."
+    },
+    {
+      "who": "them",
+      "text": "Thank you for contacting team viewer at this moment. We are unable to take your call."
+    },
+    {
+      "who": "them",
+      "text": "Please press 1 to leave a call back request for the next available agent. Alternatively, you can submit a ticket by visiting teamviewer.com"
+    },
+    {
+      "who": "bot",
+      "text": "(pressed 1)"
+    },
+    {
+      "who": "them",
+      "text": "If you wish to be called back using the number, you are calling us from stay on the line or press 1. If you would prefer to be called back on a different number press 2 instead."
+    },
+    {
+      "who": "bot",
+      "text": "(pressed 2)"
+    },
+    {
+      "who": "them",
+      "text": "Please enter the number you wish to be called back on including country code."
+    },
+    {
+      "who": "bot",
+      "text": "(pressed 17788878868#)"
+    },
+    {
+      "who": "them",
+      "text": "Please enter the number you wish to be called back on including country code."
     },
     {
       "who": "bot",
@@ -47,23 +86,11 @@
     },
     {
       "who": "them",
-      "text": "Thank you for contacting team viewer at this moment. We are unable to take your call."
+      "text": "Unfortunately, we could not recognize the information you entered, please. Enter the number, you wish to be called back on including country code."
     },
     {
       "who": "bot",
       "text": "We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee who no longer works with us. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers."
-    },
-    {
-      "who": "them",
-      "text": "Please press 1 to leave a call back request for the next available agent. Alternatively, you can submit a ticket by visiting teamviewer.com for support."
-    },
-    {
-      "who": "them",
-      "text": "If you wish to be called back using the number, you are calling us from stay on the line or press 1. If you would prefer to be called back on a different number press 2 instead."
-    },
-    {
-      "who": "them",
-      "text": "Unfortunately, we did not recognize the information. You entered, please. Enter the number, you wish to be called back on including country code."
     }
   ]
 }
