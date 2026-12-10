@@ -141,6 +141,10 @@ class Call:
             if kind == "human":
                 self.phase = "talk"
                 return self._first_line()
+            if self.hold_since:               # hold music / silence in a queue: keep waiting, never talk into the queue
+                if time.time() - self.hold_since > int(self.brief.get("max_hold_seconds", 150)):
+                    return self._voicemail("hold_timeout_message", wait=False)
+                return self.twiml(self.listen())
             self.listen_rounds += 1
             if self.listen_rounds >= 3:
                 if self.answered_by.startswith("machine"):
