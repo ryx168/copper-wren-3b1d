@@ -59,18 +59,18 @@
     "max_steps": 5,
     "language": "en"
   },
-  "voicemail_message": "Hello, this is an automated call on behalf of Harry Ji at X O Tours Canada Limited, Vancouver. We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers. We emailed the invoice to sales at teamviewer dot com today. Please reply by email to I T at X O tours dot net, or call Harry at 7 7 8, 8 8 7, 8 8 6 8. Thank you.",
+  "voicemail_message": "Hello, this is an automated call on behalf of Harry Ji at X O Tours Canada Limited, Vancouver. We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers. Today we emailed sales at teamviewer dot com with the invoice; please check that email. Please reply by email to I T at X O tours dot net, or call Harry at 7 7 8, 8 8 7, 8 8 6 8. Thank you.",
   "no_ai_script": [
     "Hello, this is an automated assistant calling for Harry Ji at X O Tours Canada Limited in Vancouver, about a TeamViewer licence.",
     "We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee who no longer works with us. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers.",
-    "We also emailed the invoice to sales at teamviewer dot com today. Could you please send a confirmation or a ticket number by email to I T at X O tours dot net?",
+    "Today we emailed sales at teamviewer dot com from I T at X O tours dot net, with the subject: Licence transfer, TeamViewer 9 Premium, and the invoice attached. Could someone please check that email, and reply with a confirmation or a ticket number to I T at X O tours dot net?",
     "If you need anything else, please call Harry at 7 7 8, 8 8 7, 8 8 6 8. Thank you very much, goodbye."
   ],
   "goodbye": "Thank you. Please email I T at X O tours dot net or call Harry at 7 7 8, 8 8 7, 8 8 6 8. Goodbye.",
   "max_minutes": 15,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": false,
+  "live": true,
   "max_hold_seconds": 600,
   "voicemail_times": 1,
   "simulate": {
