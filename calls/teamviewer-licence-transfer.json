@@ -32,12 +32,9 @@
   "disclose_ai": true,
   "menu": {
     "prefer": [
-      "renewal",
-      "accounting",
-      "licens",
-      "licenc",
+      "technical",
       "existing",
-      "sales",
+      "support",
       "customer service",
       "representative",
       "agent",
@@ -46,7 +43,6 @@
     ],
     "avoid": [
       "purchas",
-      "technical",
       "new customer",
       "partner",
       "media",
@@ -54,7 +50,9 @@
       "français",
       "french",
       "german",
-      "deutsch"
+      "deutsch",
+      "renewal",
+      "accounting"
     ],
     "fallback": "0",
     "max_steps": 5,
