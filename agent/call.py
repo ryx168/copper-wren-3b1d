@@ -297,9 +297,9 @@ def serve(call):
 
 
 # --- cloudflared quick tunnel ---------------------------------------------
-def open_tunnel():
+def _tunnel_once(protocol):
     proc = subprocess.Popen(
-        ["cloudflared", "tunnel", "--url", f"http://localhost:{PORT}", "--no-autoupdate"],
+        ["cloudflared", "tunnel", "--url", f"http://localhost:{PORT}", "--no-autoupdate", "--protocol", protocol],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     url = None
     deadline = time.time() + 60
@@ -312,11 +312,12 @@ def open_tunnel():
             url = m.group(0)
     if not url:
         proc.kill()
-        raise SystemExit("cloudflared did not hand out a trycloudflare.com URL within 60 s")
+        print(f"[tunnel] {protocol}: no trycloudflare.com URL within 60 s", flush=True)
+        return None, None
     # keep draining its output so the process never blocks on a full pipe
     threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, "")], daemon=True).start()
     # the edge needs a few seconds before the hostname resolves everywhere
-    for _ in range(30):
+    for _ in range(45):
         try:
             with urllib.request.urlopen(url + "/health", timeout=5) as r:
                 if r.status == 200:
@@ -325,7 +326,19 @@ def open_tunnel():
             pass
         time.sleep(2)
     proc.kill()
-    raise SystemExit(f"tunnel {url} never answered /health")
+    print(f"[tunnel] {protocol}: {url} never answered /health", flush=True)
+    return None, None
+
+
+def open_tunnel():
+    # 12-10: two quick tunnels in a row failed on Actions (no URL / no /health); http2 is steadier there than QUIC.
+    # Nothing is dialled until a tunnel answers, so trying again here never makes a second call.
+    for protocol in ("http2", "http2", "quic"):
+        proc, url = _tunnel_once(protocol)
+        if url:
+            print(f"[tunnel] up via {protocol}", flush=True)
+            return proc, url
+    raise SystemExit("no cloudflared quick tunnel came up after 3 tries")
 
 
 # --- Twilio REST -------------------------------------------------------------
