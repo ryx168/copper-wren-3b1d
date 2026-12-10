@@ -1,227 +1,49 @@
 {
   "id": "costco-cancel-1735927",
-  "live": false,
-  "finished_at": "2026-12-10 14:49 UTC",
+  "live": true,
+  "finished_at": "2026-12-10 16:50 UTC",
   "provider": "scripted",
   "model": "scripted",
-  "scenarios": [
+  "scenario": "live",
+  "status": "completed",
+  "answered_by": null,
+  "duration_s": 23,
+  "call_sid": "CA959343255adc9bf934af0806eaa73929",
+  "outcome": "spoke_with_person",
+  "keys_pressed": [],
+  "facts_heard": {
+    "emails": [],
+    "phones": [],
+    "dates": []
+  },
+  "summary": "Status: completed. 6 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "follow_ups": [
+    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+  ],
+  "transcript": [
     {
-      "scenario": "voicemail",
-      "status": "completed",
-      "answered_by": "machine_end_beep",
-      "duration_s": 0,
-      "call_sid": null,
-      "outcome": "voicemail_left",
-      "keys_pressed": [],
-      "facts_heard": {
-        "emails": [],
-        "phones": [],
-        "dates": []
-      },
-      "summary": "Status: completed. 2 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-      "follow_ups": [
-        "Watch  and 778-887-8868 for a reply"
-      ],
-      "transcript": [
-        {
-          "who": "them",
-          "text": "You have reached Ascent. Our office is closed. Please leave your name, number and strata plan after the tone."
-        },
-        {
-          "who": "bot",
-          "text": "(voicemail, said 2x) Hello, this is an automated call on behalf of Hong Yu Ji, Costco member 1 1 1 8, 0 1 7 1, 9 8 0 3. Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way, so no consultation is needed. If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you."
-        }
-      ]
+      "who": "them",
+      "text": "For calling Costco installation, services."
     },
     {
-      "scenario": "menu then voicemail",
-      "status": "completed",
-      "answered_by": "machine_end_beep",
-      "duration_s": 0,
-      "call_sid": null,
-      "outcome": "voicemail_left",
-      "keys_pressed": [],
-      "facts_heard": {
-        "emails": [],
-        "phones": [],
-        "dates": []
-      },
-      "summary": "Status: completed. 3 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-      "follow_ups": [
-        "Watch  and 778-887-8868 for a reply"
-      ],
-      "transcript": [
-        {
-          "who": "them",
-          "text": "Thank you for calling Ascent Real Estate Management. If this is an emergency, press 9. For rental properties, press 1. For strata management, press 2. For accounting, press 3."
-        },
-        {
-          "who": "them",
-          "text": "You have reached the strata management team. All of our managers are busy. Please leave a message after the tone."
-        },
-        {
-          "who": "bot",
-          "text": "(voicemail, said 2x) Hello, this is an automated call on behalf of Hong Yu Ji, Costco member 1 1 1 8, 0 1 7 1, 9 8 0 3. Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way, so no consultation is needed. If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you."
-        }
-      ]
+      "who": "bot",
+      "text": "Hello, this is an automated assistant calling for Costco member Hong Yu Ji, member number 1 1 1 8, 0 1 7 1, 9 8 0 3."
     },
     {
-      "scenario": "menu then hold queue",
-      "status": "completed",
-      "answered_by": "machine_end_other",
-      "duration_s": 0,
-      "call_sid": null,
-      "outcome": "spoke_with_person",
-      "keys_pressed": [],
-      "facts_heard": {
-        "emails": [],
-        "phones": [],
-        "dates": []
-      },
-      "summary": "Status: completed. 8 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-      "follow_ups": [
-        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
-      ],
-      "transcript": [
-        {
-          "who": "them",
-          "text": "Thank you for calling Ascent. For strata management press 2."
-        },
-        {
-          "who": "them",
-          "text": "Please hold, your call is important to us. The next available representative will be with you shortly."
-        },
-        {
-          "who": "them",
-          "text": "Ascent strata, this is Tom."
-        },
-        {
-          "who": "bot",
-          "text": "Hello, this is an automated assistant calling for Costco member Hong Yu Ji, member number 1 1 1 8, 0 1 7 1, 9 8 0 3."
-        },
-        {
-          "who": "them",
-          "text": "Okay, I can pass that on."
-        },
-        {
-          "who": "bot",
-          "text": "Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way."
-        },
-        {
-          "who": "them",
-          "text": "Bye."
-        },
-        {
-          "who": "bot",
-          "text": "If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you, goodbye."
-        }
-      ]
+      "who": "them",
+      "text": "Or service in English. Please press 1."
     },
     {
-      "scenario": "menu then person",
-      "status": "completed",
-      "answered_by": "human",
-      "duration_s": 0,
-      "call_sid": null,
-      "outcome": "spoke_with_person",
-      "keys_pressed": [
-        "0"
-      ],
-      "facts_heard": {
-        "emails": [
-          "mchen@ascentpm.com"
-        ],
-        "phones": [
-          "604 431 1800 extension 245"
-        ],
-        "dates": [
-          "Friday"
-        ]
-      },
-      "summary": "Status: completed. 8 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-      "follow_ups": [
-        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
-      ],
-      "transcript": [
-        {
-          "who": "them",
-          "text": "Thank you for calling Ascent. For leasing press 1. For strata services press 2. For all other inquiries press 0."
-        },
-        {
-          "who": "bot",
-          "text": "(pressed 0)"
-        },
-        {
-          "who": "them",
-          "text": "Ascent strata services, this is Karen, how can I help?"
-        },
-        {
-          "who": "bot",
-          "text": "Hello, this is an automated assistant calling for Costco member Hong Yu Ji, member number 1 1 1 8, 0 1 7 1, 9 8 0 3."
-        },
-        {
-          "who": "them",
-          "text": "That would be Mike Chen. His email is mchen at ascentpm dot com, and his line is 604 431 1800 extension 245."
-        },
-        {
-          "who": "bot",
-          "text": "Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way."
-        },
-        {
-          "who": "them",
-          "text": "Sure, I can forward that to Mike and he can send them over by Friday."
-        },
-        {
-          "who": "bot",
-          "text": "If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you, goodbye."
-        }
-      ]
+      "who": "bot",
+      "text": "Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way."
     },
     {
-      "scenario": "person answers",
-      "status": "completed",
-      "answered_by": "human",
-      "duration_s": 0,
-      "call_sid": null,
-      "outcome": "spoke_with_person",
-      "keys_pressed": [],
-      "facts_heard": {
-        "emails": [],
-        "phones": [],
-        "dates": [
-          "today"
-        ]
-      },
-      "summary": "Status: completed. 6 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-      "follow_ups": [
-        "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
-      ],
-      "transcript": [
-        {
-          "who": "them",
-          "text": "Good afternoon, Ascent, Lisa speaking."
-        },
-        {
-          "who": "bot",
-          "text": "Hello, this is an automated assistant calling for Costco member Hong Yu Ji, member number 1 1 1 8, 0 1 7 1, 9 8 0 3."
-        },
-        {
-          "who": "them",
-          "text": "Let me look. BCS1515 is managed by Jason Lee."
-        },
-        {
-          "who": "bot",
-          "text": "Please cancel water heater consultation request, confirmation number 1, 7, 3, 5, 9, 2, 7. We have arranged the replacement another way."
-        },
-        {
-          "who": "them",
-          "text": "Yes, I'll send the insurance certificate to that email today."
-        },
-        {
-          "who": "bot",
-          "text": "If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you, goodbye."
-        }
-      ]
+      "who": "them",
+      "text": "Solid do."
+    },
+    {
+      "who": "bot",
+      "text": "If you need to confirm, please call 7 7 8, 8 8 7, 8 8 6 8. Thank you, goodbye."
     }
   ]
 }
