@@ -142,5 +142,9 @@
         ]
       }
     ]
+  },
+  "press_on_answer": {
+    "digit": "1",
+    "after_seconds": 6
   }
 }

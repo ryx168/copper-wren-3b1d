@@ -77,6 +77,7 @@ class Call:
         self.menu_steps = 0
         self.listen_rounds = 0
         self.reroutes = 0
+        self.pressed_on_answer = None
         self.vm_wait_started = None
         self.outcome = None
         self.keys = []                # digits pressed, in order
@@ -103,7 +104,18 @@ class Call:
 
     # --- the first seconds: who answered? --------------------------------------
     def opening(self):
+        """brief["press_on_answer"] = {"digit": "1", "after_seconds": 6}: press a key by itself once the line answers
+        (owner 12-10 for Costco: "press one"), then listen as usual."""
         with self.lock:
+            p = self.brief.get("press_on_answer") or {}
+            d = str(p.get("digit", "")).strip()
+            if d and not self.keys:
+                w = "w" * max(0, int(float(p.get("after_seconds", 6)) * 2))   # each w = 0.5 s
+                self.keys.append(d)
+                self.pressed_on_answer = d
+                self.transcript.append(("bot", f"(pressed {d} on answer)"))
+                self.log("bot", f"(pressed {d} on answer)")
+                return self.twiml(f'<Play digits="{w}{d}"/>' + self.listen())
             return self.twiml(self.listen())
 
     def heard_answer(self, text):
@@ -130,6 +142,10 @@ class Call:
                 if self.menu_steps >= self.max_menu_steps:
                     return self._voicemail("menu_fallback_voicemail", wait=False)
                 d = router.pick_digit(text, self.brief)
+                if d and d == self.pressed_on_answer and self.menu_steps == 0 and "english" in text.lower():
+                    self.pressed_on_answer = None      # already pressed the language key on answer; wait for the next menu
+                    self.listen_rounds += 1
+                    return self.twiml(self.listen())
                 if d:
                     self.menu_steps += 1
                     self.keys.append(d)
