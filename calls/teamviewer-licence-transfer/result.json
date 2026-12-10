@@ -1,64 +1,69 @@
 {
   "id": "teamviewer-licence-transfer",
   "live": true,
-  "finished_at": "2026-12-10 20:17 UTC",
+  "finished_at": "2026-12-10 20:22 UTC",
   "provider": "scripted",
   "model": "scripted",
   "scenario": "live",
   "status": "completed",
   "answered_by": "machine_end_other",
-  "duration_s": 124,
-  "call_sid": "CA75108550d9b427081ebb7066b086ec64",
-  "outcome": "voicemail_left",
-  "keys_pressed": [],
+  "duration_s": 89,
+  "call_sid": "CAeef5330c180375adf2acc0ed8fe456af",
+  "outcome": "spoke_with_person",
+  "keys_pressed": [
+    "3"
+  ],
   "facts_heard": {
     "emails": [
-      "community@community.net",
-      "community@community.org.Press"
+      "community@community.org"
     ],
     "phones": [],
     "dates": []
   },
-  "summary": "Status: completed. 9 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "summary": "Status: completed. 10 turns; no model key, so no AI summary (fixed lines and voicemail only).",
   "follow_ups": [
-    "Watch it@xotours.net and 778-887-8868 for a reply"
+    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
   ],
   "transcript": [
     {
       "who": "them",
-      "text": "Thank you for calling team viewer. Please listen carefully to the following options as some of our men have changed."
+      "text": "Thank you for calling team viewer. Please listen carefully to the following options, as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.org,"
     },
     {
       "who": "them",
-      "text": "For assistance, using our free user model, please visit our community at community.org."
-    },
-    {
-      "who": "them",
-      "text": "Press 1 to speak with 1 of our sales Specialists about purchasing, a new license or expanding your existing subscription. Please press 2"
-    },
-    {
-      "who": "them",
-      "text": "Technical assistance with your existing TeamViewer subscription, please. Press 3 for subscription renewals or accounting related questions. Please press 4."
-    },
-    {
-      "who": "them",
-      "text": "Thank you for calling team viewer. Please listen carefully to the following options, as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.net viewer.com, or press 1."
-    },
-    {
-      "who": "them",
-      "text": "Speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2"
-    },
-    {
-      "who": "them",
-      "text": "For technical assistance with your existing team viewer subscription. Please press 3 for subscription renewals or accounting related questions, please press 4."
-    },
-    {
-      "who": "them",
-      "text": "Thank you for calling team viewer. Please listen carefully to the following options as some of our men have changed."
+      "text": "Or press 1 to speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3."
     },
     {
       "who": "bot",
-      "text": "(voicemail, said 1x) Hello, this is an automated call on behalf of Harry Ji at X O Tours Canada Limited, Vancouver. We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers. Today we emailed sales at teamviewer dot com with the invoice; please check that email. Please reply by email to I T at X O tours dot net, or call Harry at 7 7 8, 8 8 7, 8 8 6 8. Thank you."
+      "text": "(pressed 3)"
+    },
+    {
+      "who": "them",
+      "text": "Foreign."
+    },
+    {
+      "who": "bot",
+      "text": "Hello, this is an automated assistant calling for Harry Ji at X O Tours Canada Limited in Vancouver, about a TeamViewer licence."
+    },
+    {
+      "who": "them",
+      "text": "Thank you for contacting team viewer at this moment. We are unable to take your call."
+    },
+    {
+      "who": "bot",
+      "text": "We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee who no longer works with us. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers."
+    },
+    {
+      "who": "them",
+      "text": "Please press 1 to leave a call back request for the next available agent. Alternatively, you can submit a ticket by visiting teamviewer.com for support."
+    },
+    {
+      "who": "them",
+      "text": "If you wish to be called back using the number, you are calling us from stay on the line or press 1. If you would prefer to be called back on a different number press 2 instead."
+    },
+    {
+      "who": "them",
+      "text": "Unfortunately, we did not recognize the information. You entered, please. Enter the number, you wish to be called back on including country code."
     }
   ]
 }
