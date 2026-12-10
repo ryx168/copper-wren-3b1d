@@ -95,6 +95,9 @@ def pick_digit(text, brief):
     prefer = [p.lower() for p in menu.get("prefer", ["operator", "reception", "other", "general"])]
     avoid = [a.lower() for a in menu.get("avoid", [])]
     t0 = _norm(text)
+    force = str(menu.get("force") or "")       # a known menu: press this key as soon as it is offered
+    if force and re.search(rf"(press|dial)\s*{re.escape(force)}\b", t0):
+        return force
     if menu.get("language", "en") == "en":   # "for service in English, please press 1" comes before the real menu
         m = re.search(r"english.{0,30}?(?:press|dial)\s*([0-9])|(?:press|dial)\s*([0-9])\s*(?:for\s*)?english", t0)
         if m:

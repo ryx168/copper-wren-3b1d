@@ -56,7 +56,8 @@
     ],
     "fallback": "0",
     "max_steps": 5,
-    "language": "en"
+    "language": "en",
+    "force": "3"
   },
   "voicemail_message": "Hello, this is an automated call on behalf of Harry Ji at X O Tours Canada Limited, Vancouver. We own a TeamViewer 9 Premium licence, number 0 9, 3 1 0 0 4, 3 1 6 7 4 1, 5 8 3 9 1, bought in 2014 by a former employee. We would like the licence moved to our TeamViewer account, I T at X O tours dot net, and to know which current versions it covers. Today we emailed sales at teamviewer dot com with the invoice; please check that email. Please reply by email to I T at X O tours dot net, or call Harry at 7 7 8, 8 8 7, 8 8 6 8. Thank you.",
   "no_ai_script": [
@@ -74,6 +75,24 @@
   "voicemail_times": 1,
   "simulate": {
     "scenarios": [
+      {
+        "name": "real TeamViewer menu, 20:15 UTC wording",
+        "amd": "machine_end_other",
+        "answer": [
+          "Thank you for calling team viewer. Please listen carefully to the following options as some of our men have changed.",
+          "For assistance, using our free user model, please visit our community at community.org.",
+          "Press 1 to speak with 1 of our sales Specialists about purchasing, a new license or expanding your existing subscription. Please press 2",
+          "Technical assistance with your existing TeamViewer subscription, please. Press 3 for subscription renewals or accounting related questions. Please press 4.",
+          "Please hold.",
+          "",
+          "TeamViewer support, this is Ben, how can I help?"
+        ],
+        "script": [
+          "Okay.",
+          "I'll check the email.",
+          "Bye."
+        ]
+      },
       {
         "name": "real TeamViewer menu (12-10)",
         "amd": "machine_end_other",
