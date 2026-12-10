@@ -68,7 +68,7 @@
   "max_minutes": 13,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": false,
+  "live": true,
   "simulate": {
     "scenarios": [
       {
