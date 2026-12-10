@@ -59,7 +59,8 @@ jobs:
             briefs="calls/${{ inputs.brief }}.json"
             [ -f "$briefs" ] || { echo "no such brief: $briefs"; exit 1; }
           else
-            briefs=$(git diff --name-only HEAD~1 HEAD -- 'calls/*.json' 2>/dev/null || ls calls/*.json)
+            # git pathspec '*' also matches '/', so keep only top-level briefs (not calls/<id>/result.json)
+            briefs=$( (git diff --name-only HEAD~1 HEAD -- 'calls/*.json' 2>/dev/null || ls calls/*.json) | grep -E '^calls/[^/]+\.json$' || true)
             # a brief that already has a result is finished; it only re-runs by dispatch
             keep=""
             for b in $briefs; do
