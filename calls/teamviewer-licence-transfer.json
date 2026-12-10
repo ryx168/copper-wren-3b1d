@@ -70,11 +70,25 @@
   "max_minutes": 15,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": true,
+  "live": false,
   "max_hold_seconds": 600,
   "voicemail_times": 1,
   "simulate": {
     "scenarios": [
+      {
+        "name": "real TeamViewer after-press-3 (20:20 UTC)",
+        "amd": "machine_end_other",
+        "answer": [
+          "Thank you for calling team viewer. Please listen carefully to the following options, as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.org,",
+          "Or press 1 to speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3.",
+          "Foreign.",
+          "Thank you for contacting team viewer at this moment. We are unable to take your call.",
+          "Please press 1 to leave a call back request for the next available agent. Alternatively, you can submit a ticket by visiting teamviewer.com for support.",
+          "If you wish to be called back using the number, you are calling us from stay on the line or press 1. If you would prefer to be called back on a different number press 2 instead.",
+          "Please enter the number you wish to be called back on, including country code.",
+          "Thank you, your call back request has been registered. Goodbye."
+        ]
+      },
       {
         "name": "real TeamViewer menu, 20:15 UTC wording",
         "amd": "machine_end_other",
@@ -146,5 +160,29 @@
         ]
       }
     ]
-  }
+  },
+  "key_rules": [
+    {
+      "when": "call back request",
+      "keys": "1"
+    },
+    {
+      "when": "different number",
+      "keys": "2"
+    },
+    {
+      "when": "country code",
+      "keys": "17788878868#"
+    },
+    {
+      "when": "been registered",
+      "then": "hangup",
+      "outcome": "callback_requested"
+    },
+    {
+      "when": "after the tone",
+      "then": "voicemail",
+      "outcome": "callback_requested_message_left"
+    }
+  ]
 }
