@@ -69,7 +69,7 @@
   "max_minutes": 15,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": false,
+  "live": true,
   "max_hold_seconds": 600,
   "voicemail_times": 1,
   "simulate": {
