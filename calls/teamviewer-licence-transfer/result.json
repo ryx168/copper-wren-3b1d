@@ -1,25 +1,25 @@
 {
   "id": "teamviewer-licence-transfer",
   "live": true,
-  "finished_at": "2026-12-10 18:50 UTC",
+  "finished_at": "2026-12-10 20:17 UTC",
   "provider": "scripted",
   "model": "scripted",
   "scenario": "live",
   "status": "completed",
   "answered_by": "machine_end_other",
-  "duration_s": 93,
-  "call_sid": "CA647c362e01bfd8a2f63ed4a1c2ad617f",
+  "duration_s": 124,
+  "call_sid": "CA75108550d9b427081ebb7066b086ec64",
   "outcome": "voicemail_left",
   "keys_pressed": [],
   "facts_heard": {
     "emails": [
-      "community@community.net.Or",
-      "community@community.org"
+      "community@community.net",
+      "community@community.org.Press"
     ],
     "phones": [],
     "dates": []
   },
-  "summary": "Status: completed. 7 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "summary": "Status: completed. 9 turns; no model key, so no AI summary (fixed lines and voicemail only).",
   "follow_ups": [
     "Watch it@xotours.net and 778-887-8868 for a reply"
   ],
@@ -30,23 +30,31 @@
     },
     {
       "who": "them",
-      "text": "For assistance, using our free user model, please visit our community at community.net."
-    },
-    {
-      "who": "bot",
-      "text": "Hello, this is an automated assistant calling for Harry Ji at X O Tours Canada Limited in Vancouver, about a TeamViewer licence."
+      "text": "For assistance, using our free user model, please visit our community at community.org."
     },
     {
       "who": "them",
-      "text": "Or press 1 to speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3."
+      "text": "Press 1 to speak with 1 of our sales Specialists about purchasing, a new license or expanding your existing subscription. Please press 2"
     },
     {
       "who": "them",
-      "text": "Description renewals or accounting related questions, please press 4."
+      "text": "Technical assistance with your existing TeamViewer subscription, please. Press 3 for subscription renewals or accounting related questions. Please press 4."
     },
     {
       "who": "them",
-      "text": "Thank you for calling team viewer. Please listen carefully to the following options, as some of our men have changed for assistance. Using our free user model. Please visit our community at community.org,"
+      "text": "Thank you for calling team viewer. Please listen carefully to the following options, as some of our menus have changed for assistance. Using our free user model. Please visit our community at community.net viewer.com, or press 1."
+    },
+    {
+      "who": "them",
+      "text": "Speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2"
+    },
+    {
+      "who": "them",
+      "text": "For technical assistance with your existing team viewer subscription. Please press 3 for subscription renewals or accounting related questions, please press 4."
+    },
+    {
+      "who": "them",
+      "text": "Thank you for calling team viewer. Please listen carefully to the following options as some of our men have changed."
     },
     {
       "who": "bot",
