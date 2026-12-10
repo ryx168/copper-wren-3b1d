@@ -20,6 +20,12 @@ VOICEMAIL_CUES = ("leave a message", "leave your message", "after the tone", "af
 HOLD_CUES = ("please hold", "please stay on the line", "remain on the line", "next available", "your call is important",
              "in the queue", "in queue", "all of our agents", "all agents are", "all our representatives", "transferring",
              "will be with you", "estimated wait")
+# a recorded greeting, not a person: keep listening (Costco 12-10: "For calling Costco installation services" was taken as a person)
+RECORDING_CUES = ("thank you for calling", "thanks for calling", "for calling", "welcome to", "you have reached", "you've reached",
+                  "office hours", "our hours", "business hours", "please listen", "options have changed", "may be recorded",
+                  "may be monitored", "is being recorded", "visit our website", "visit us at", "currently closed", "para español",
+                  "in english", "for service in")
+STRONG_HUMAN_CUES = ("how can i help", "how may i help", "can i help", "may i help", "speaking", "what can i do for you")
 HUMAN_CUES = ("how can i help", "how may i help", "speaking", "this is", "hello", "good morning", "good afternoon",
               "can i help", "may i help")
 
@@ -45,6 +51,8 @@ def classify(text, answered_by=""):
         return "hold"
     if any(c in t for c in MENU_CUES) and re.search(r"(press|dial|option)\s*[0-9#*]|[0-9]\s*(for|to)\b|\bfor\b.{0,40}\bpress\b", t):
         return "menu"
+    if any(c in t for c in RECORDING_CUES) and not any(c in t for c in STRONG_HUMAN_CUES):
+        return "unclear"
     if ab == "human":
         return "human"
     if ab.startswith("machine") or ab == "fax":
@@ -81,6 +89,11 @@ def pick_digit(text, brief):
     menu = brief.get("menu") or {}
     prefer = [p.lower() for p in menu.get("prefer", ["operator", "reception", "other", "general"])]
     avoid = [a.lower() for a in menu.get("avoid", [])]
+    t0 = _norm(text)
+    if menu.get("language", "en") == "en":   # "for service in English, please press 1" comes before the real menu
+        m = re.search(r"english.{0,30}?(?:press|dial)\s*([0-9])|(?:press|dial)\s*([0-9])\s*(?:for\s*)?english", t0)
+        if m:
+            return m.group(1) or m.group(2)
     opts = [(d, l) for d, l in menu_options(text) if not any(a in l for a in avoid)]
     for p in prefer:
         for d, label in opts:

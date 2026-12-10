@@ -75,6 +75,20 @@
   "simulate": {
     "scenarios": [
       {
+        "name": "real Costco greeting (12-10)",
+        "amd": "",
+        "answer": [
+          "For calling Costco installation services.",
+          "Or service in English. Please press 1.",
+          "Your call may be recorded. If you are calling about an existing order, press 2. For new installations, press 1.",
+          "Thank you, this is Maria, how can I help you?"
+        ],
+        "script": [
+          "Okay, I have cancelled that consultation.",
+          "You're welcome, bye."
+        ]
+      },
+      {
         "name": "voicemail",
         "amd": "machine_end_beep",
         "answer": [

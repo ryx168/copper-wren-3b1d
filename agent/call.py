@@ -76,6 +76,7 @@ class Call:
         self.phase = "listen"
         self.menu_steps = 0
         self.listen_rounds = 0
+        self.reroutes = 0
         self.vm_wait_started = None
         self.outcome = None
         self.keys = []                # digits pressed, in order
@@ -201,6 +202,18 @@ class Call:
             return self.brief.get("goodbye", "I am sorry, something went wrong on my side. I will call back. Goodbye.") + " <END_CALL>"
 
     def next_turn(self, heard):
+        # A menu, queue or mailbox greeting can start after we began talking (we took a recording for a person):
+        # go back to the menu/voicemail path instead of reading the script over it.
+        if heard and self.reroutes < 3:
+            k = router.classify(heard, "")
+            strong_vm = any(c in router._norm(heard) for c in ("after the tone", "after the beep", "leave a message",
+                                                               "leave your message", "record your message", "mailbox"))
+            if k in ("menu", "hold") or (k == "voicemail" and strong_vm):
+                self.reroutes += 1
+                if self.outcome == "spoke_with_person":
+                    self.outcome = None
+                print(f"[route] mid-call {k}: back to listening", flush=True)
+                return self.heard_answer(heard)
         with self.lock:
             if not heard:
                 self.empty_turns += 1
