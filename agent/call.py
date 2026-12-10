@@ -162,7 +162,7 @@ class Call:
                     return self._voicemail("hold_timeout_message", wait=False)
                 return self.twiml(self.listen())
             self.listen_rounds += 1
-            if self.listen_rounds >= 3:
+            if self.listen_rounds >= int(self.brief.get("max_listen_rounds", 5)):
                 if self.answered_by.startswith("machine"):
                     return self._voicemail("voicemail_left", wait=False)
                 self.phase = "talk"

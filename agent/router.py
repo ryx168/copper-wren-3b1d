@@ -24,7 +24,7 @@ HOLD_CUES = ("please hold", "please stay on the line", "remain on the line", "ne
 RECORDING_CUES = ("thank you for calling", "thanks for calling", "for calling", "welcome to", "you have reached", "you've reached",
                   "office hours", "our hours", "business hours", "please listen", "options have changed", "may be recorded",
                   "may be monitored", "is being recorded", "visit our website", "visit us at", "currently closed", "para español",
-                  "in english", "for service in")
+                  "in english", "for service in", "please visit", "community", "free user", "listen carefully")
 STRONG_HUMAN_CUES = ("how can i help", "how may i help", "can i help", "may i help", "speaking", "what can i do for you")
 HUMAN_CUES = ("how can i help", "how may i help", "speaking", "this is", "hello", "good morning", "good afternoon",
               "can i help", "may i help")
@@ -67,10 +67,15 @@ def menu_options(text):
     """[(digit, label)] from 'press 1 for sales', 'for sales press 1', 'to reach sales, press 1'."""
     t = _norm(text)
     out = []
-    for m in re.finditer(r"(?:press|dial|option)\s*([0-9#*])\s*(?:for|to)?\s*([a-z ,'&-]{2,60}?)(?=[.,;]| press| dial| option|$)", t):
+    for m in re.finditer(r"(?:press|dial|option)\s*([0-9#*])\s*(?:for|to)?\s*([a-z0-9 ,'&-]{2,120}?)(?=[.;]| press| dial| option|$)", t):
         out.append((m.group(1), m.group(2).strip(" ,")))
     for m in re.finditer(r"(?:for|to reach|to speak (?:to|with)|if you (?:are|have|want|would like)[a-z ]{0,20}?)\s*([a-z ,'&-]{2,60}?)[, ]*(?:please )?(?:press|dial)\s*([0-9#*])", t):
         out.append((m.group(2), m.group(1).strip(" ,")))
+    # "subscription renewals or accounting related questions, please press 4" (no "for" in front): label = the sentence
+    for sent in re.split(r"[.;?!]", t):
+        m = re.search(r"([a-z0-9 ,'&-]{4,160}?)[, ]*(?:please )?(?:press|dial)\s*([0-9#*])\s*$", sent.strip())
+        if m and not re.search(r"(?:press|dial)\s*[0-9#*]", m.group(1)):
+            out.append((m.group(2), m.group(1).strip(" ,")))
     seen, uniq = set(), []
     for d, label in out:
         if (d, label) not in seen:

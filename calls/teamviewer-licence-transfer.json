@@ -32,22 +32,23 @@
   "disclose_ai": true,
   "menu": {
     "prefer": [
-      "existing customer",
+      "renewal",
+      "accounting",
+      "licens",
+      "licenc",
       "existing",
-      "licen",
-      "account",
-      "customer support",
-      "support",
       "sales",
+      "customer service",
       "representative",
       "agent",
       "other",
       "operator"
     ],
     "avoid": [
+      "purchas",
+      "technical",
       "new customer",
       "partner",
-      "press",
       "media",
       "careers",
       "français",
@@ -70,11 +71,29 @@
   "max_minutes": 15,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": true,
+  "live": false,
   "max_hold_seconds": 600,
   "voicemail_times": 1,
   "simulate": {
     "scenarios": [
+      {
+        "name": "real TeamViewer menu (12-10)",
+        "amd": "machine_end_other",
+        "answer": [
+          "Thank you for calling team viewer. Please listen carefully to the following options as some of our men have changed.",
+          "For assistance, using our free user model, please visit our community at community.net.",
+          "Or press 1 to speak with 1 of our sales Specialists about purchasing a new license or expanding your existing subscription. Please press 2 for technical assistance with your existing team viewer subscription. Please press 3.",
+          "Description renewals or accounting related questions, please press 4.",
+          "Please hold.",
+          "",
+          "Thank you for calling TeamViewer, this is Anna, how can I help you?"
+        ],
+        "script": [
+          "Okay, let me check that email.",
+          "I'll send a ticket number to that address.",
+          "Bye."
+        ]
+      },
       {
         "name": "sales menu then person",
         "amd": "machine_end_other",
