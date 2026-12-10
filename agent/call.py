@@ -78,6 +78,7 @@ class Call:
         self.listen_rounds = 0
         self.reroutes = 0
         self.pressed_on_answer = None
+        self.rules_done = set()
         self.vm_wait_started = None
         self.outcome = None
         self.keys = []                # digits pressed, in order
@@ -118,9 +119,37 @@ class Call:
                 return self.twiml(f'<Play digits="{w}{d}"/>' + self.listen())
             return self.twiml(self.listen())
 
+    def _key_rule(self, text):
+        t = router._norm(text)
+        for i, r in enumerate(self.brief.get("key_rules") or []):
+            if i not in self.rules_done and r["when"].lower() in t:
+                self.rules_done.add(i)
+                k = str(r.get("keys", ""))
+                if k:
+                    self.keys.append(k)
+                self.transcript.append(("them", text))
+                self.log("them", text)
+                if k:
+                    self.transcript.append(("bot", f"(pressed {k})"))
+                    self.log("bot", f"(pressed {k})")
+                if r.get("then") == "hangup":
+                    self.phase = "done"
+                    self.outcome = r.get("outcome", "done")
+                    return self.twiml("<Hangup/>")
+                if r.get("then") == "voicemail":
+                    return self._voicemail(r.get("outcome", "message_left"), wait=False)
+                self.phase = "listen"
+                if self.outcome == "spoke_with_person":
+                    self.outcome = None
+                return self.twiml(f'<Play digits="w{k}"/>' + self.listen())
+        return None
+
     def heard_answer(self, text):
         with self.lock:
             if text:
+                kr = self._key_rule(text)
+                if kr:
+                    return kr
                 self.transcript.append(("them", text))
                 self.log("them", text)
             # Twilio's AMD judges only the first greeting; after a menu or a queue its verdict is stale
@@ -222,6 +251,11 @@ class Call:
             return self.brief.get("goodbye", "I am sorry, something went wrong on my side. I will call back. Goodbye.") + " <END_CALL>"
 
     def next_turn(self, heard):
+        if heard:
+            with self.lock:
+                kr = self._key_rule(heard)
+            if kr:
+                return kr
         # A menu, queue or mailbox greeting can start after we began talking (we took a recording for a person):
         # go back to the menu/voicemail path instead of reading the script over it.
         if heard and self.reroutes < 3:

@@ -58,6 +58,8 @@ def classify(text, answered_by=""):
     if ab.startswith("machine") or ab == "fax":
         return "voicemail" if t.strip() else "unclear"
     words = len(t.split())
+    if words <= 2 and not any(c in t for c in HUMAN_CUES):   # "Foreign." = the recogniser hearing music
+        return "unclear"
     if t.strip() and (words <= 14 or any(c in t for c in HUMAN_CUES)):
         return "human"
     return "unclear"
