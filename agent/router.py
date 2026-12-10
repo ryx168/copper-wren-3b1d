@@ -35,7 +35,11 @@ def classify(text, answered_by=""):
     """Decide from what we heard after the line connected (plus Twilio's AMD guess, if any)."""
     t = _norm(text)
     ab = (answered_by or "").lower()
-    if any(c in t for c in VOICEMAIL_CUES):
+    menu_like = any(c in t for c in MENU_CUES) and re.search(
+        r"(press|dial|option)\s*[0-9#*]|[0-9]\s*(for|to)\b|\bfor\b.{0,40}\bpress\b", t)
+    beep = any(c in t for c in ("after the tone", "after the beep", "at the tone", "at the beep", "record your message"))
+    # "press 0 or hold the line to be connected to our voicemail" is still the menu, not the mailbox
+    if any(c in t for c in VOICEMAIL_CUES) and not (menu_like and not beep):
         return "voicemail"
     if any(c in t for c in HOLD_CUES):
         return "hold"

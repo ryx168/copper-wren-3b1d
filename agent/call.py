@@ -164,7 +164,7 @@ class Call:
         times = max(1, int(self.brief.get("voicemail_times", 2)))
         self.transcript.append(("bot", f"(voicemail, said {times}x) {msg}"))
         self.log("bot", f"(voicemail x{times}) {msg}")
-        return self.twiml("".join('<Pause length="1"/>' + self.say(msg) for _ in range(times)) + "<Hangup/>")
+        return self.twiml("".join('<Pause length="2"/>' + self.say(msg) for _ in range(times)) + "<Hangup/>")
 
     def _first_line(self):
         if self.outcome is None:

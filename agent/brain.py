@@ -189,7 +189,7 @@ class Brain:
             return "".join(b.text for b in resp.content if b.type == "text").strip()
         if self.provider == "xai":
             return self._xai([("them", f"Summarize this call in three short lines (outcome, confirmed facts, follow-up):\n{text}")])
-        return f"Status: {status}. Scripted dry run, {len(transcript)} turns; no model was used."
+        return f"Status: {status}. {len(transcript)} turns; no model key, so no AI summary (fixed lines and voicemail only)."
 
 
 def strip_marker(text):

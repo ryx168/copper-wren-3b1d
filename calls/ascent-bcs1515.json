@@ -68,9 +68,18 @@
   "max_minutes": 5,
   "max_turns": 16,
   "ring_seconds": 30,
-  "live": true,
+  "live": false,
   "simulate": {
     "scenarios": [
+      {
+        "name": "real Ascent after-hours menu (12-10)",
+        "amd": "machine_end_other",
+        "answer": [
+          "Thank you for calling a center Real Estate Management Corporation. Please note that our office hours are 8:30 to 4:30 Monday through Friday and that we are currently closed. If you're calling regarding an emergency, please press 2 or call 6",
+          "2 4, 5, 9 to be connected to our emergency on call line and receive immediate attention. If your issue is not an emergency, please press 0 or hold the line to be connected to our voicemail and we will return your call.",
+          "You have reached the voicemail of the strata management team. Please leave a message after the tone."
+        ]
+      },
       {
         "name": "voicemail",
         "amd": "machine_end_beep",
