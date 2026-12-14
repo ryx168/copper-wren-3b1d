@@ -58,6 +58,7 @@ TERMINAL = ("completed", "busy", "no-answer", "failed", "canceled")
 # frames and the transcript lines as they happen. Listen only: nothing a listener sends reaches the call.
 # The repo and its logs are public, so the brief holds only sha256(token) ("monitor_sha256"); the token itself never
 # appears here. Stdlib only - a minimal RFC 6455 server on the same port the tunnel already exposes.
+import queue
 import secrets
 import struct
 
@@ -122,16 +123,28 @@ def ws_read(rfile):
 
 
 def mon_send(obj):
+    """Never blocks: each listener has its own queue and writer thread (nas-176 review 12-14 - a stalled phone
+    browser must not be able to hold up /turn or the audio stream). A full queue drops frames for that listener."""
     if not Monitor.listeners:
         return
     frame = ws_frame(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode())
-    with Monitor.lock:
-        for w in list(Monitor.listeners):
-            try:
-                w.write(frame)
-                w.flush()
-            except OSError:
-                Monitor.listeners.remove(w)
+    for q in list(Monitor.listeners):
+        try:
+            q.put_nowait(frame)
+        except queue.Full:
+            pass
+
+
+def mon_writer(q, wfile):
+    while True:
+        frame = q.get()
+        if frame is None:
+            return
+        try:
+            wfile.write(frame)
+            wfile.flush()
+        except (OSError, ValueError):
+            return
 
 
 MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -258,9 +271,12 @@ class Call:
             self.log("them", heard)
             if getattr(self, "clip_asked", False):          # they answered the follow-up question: thank them and go
                 return self._clip("bye", final=True)
-            t = heard.lower().replace(" ", "")
+            t = re.sub(r"[\s，。！？、,.!?~～]", "", heard.lower())
             none = any(w in t for w in cf.get("none_words") or ["没有", "沒有", "没卖", "沒賣", "不卖", "不賣", "卖完", "賣完", "没货", "沒貨", "缺货", "缺貨", "没得", "没了", "沒了"])
-            have = not none and any(w in t for w in cf.get("have_words") or ["有", "可以", "在的", "yes", "yeah"])
+            # nas-176 review 12-14: a bare 有 also matched "喂，有什么事？" - only phrases that mean "we have it" count
+            asking = any(w in t for w in cf.get("ask_words") or ["有什么", "有什麼", "有事", "有啥", "什么事", "什麼事", "哪位", "哪里", "哪裡", "什么尺", "什麼尺", "什么东西", "什麼東西"])
+            have = not none and not asking and (t in ("有", "有有", "有有有", "有吧") or any(w in t for w in cf.get("have_words") or [
+                "有卖", "有賣", "有的", "有啊", "有呀", "有哦", "有喔", "有货", "有貨", "有现货", "有現貨", "我们有", "我們有", "有这个", "有這個", "有文公尺", "有鲁班尺", "有魯班尺", "yes", "yeah"]))
             if none or have:
                 self.clip_asked = True
                 return self._clip("none" if none else "have")
@@ -532,8 +548,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._reply(403, "no", "text/plain")
             if not ws_handshake(self):
                 return self._reply(400, "websocket only", "text/plain")
+            q = queue.Queue(maxsize=600)                   # ~6 s of both tracks
+            threading.Thread(target=mon_writer, args=(q, self.wfile), daemon=True).start()
             with Monitor.lock:
-                Monitor.listeners.append(self.wfile)
+                Monitor.listeners.append(q)
             Monitor.connected.set()
             print(f"[monitor] listener connected ({len(Monitor.listeners)})", flush=True)
             while True:                                    # listen only: whatever the browser sends is dropped
@@ -541,8 +559,12 @@ class Handler(BaseHTTPRequestHandler):
                 if fr is None or fr[0] == 8:
                     break
             with Monitor.lock:
-                if self.wfile in Monitor.listeners:
-                    Monitor.listeners.remove(self.wfile)
+                if q in Monitor.listeners:
+                    Monitor.listeners.remove(q)
+            try:
+                q.put_nowait(None)
+            except queue.Full:
+                pass
             print("[monitor] listener left", flush=True)
             return
         self._reply(404, "not found", "text/plain")
@@ -640,7 +662,7 @@ def publish_monitor_url(call, public_url):
         subprocess.run(g + ["add", "-f", str(f)], check=True)
         subprocess.run(g + ["commit", "-q", "-m", f"call: monitor URL for {bid}"], check=True)
         for i in range(3):
-            if subprocess.run(g + ["pull", "-q", "--rebase", "origin", "main"]).returncode == 0 and \
+            if subprocess.run(g + ["pull", "-q", "--rebase", "--autostash", "origin", "main"]).returncode == 0 and \
                subprocess.run(g + ["push", "-q", "origin", "HEAD:main"]).returncode == 0:
                 print("[monitor] URL published", flush=True)
                 return
