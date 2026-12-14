@@ -1,0 +1,22 @@
+{
+  "id": "luban-samching2",
+  "live": true,
+  "finished_at": "2026-12-14 21:26 UTC",
+  "provider": "scripted",
+  "model": "scripted",
+  "scenario": "live",
+  "status": "no-listener",
+  "answered_by": null,
+  "duration_s": null,
+  "call_sid": null,
+  "outcome": "no_listener_not_dialled",
+  "keys_pressed": [],
+  "facts_heard": {
+    "emails": [],
+    "phones": [],
+    "dates": []
+  },
+  "summary": "Status: no-listener. 0 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "follow_ups": [],
+  "transcript": []
+}
