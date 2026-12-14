@@ -106,6 +106,16 @@ jobs:
             python agent/call.py "$b" $flag
           done
 
+      # brief "record": true - the audio is encrypted on the runner (agent/recording.pub); only the key holder can open it
+      - name: keep the encrypted recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recordings-${{ github.run_number }}
+          path: recordings/*.enc
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: commit the transcript back
         if: always()
         shell: bash

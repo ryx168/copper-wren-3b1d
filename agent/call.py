@@ -53,6 +53,110 @@ DEFAULT_VOICE = {
 TERMINAL = ("completed", "busy", "no-answer", "failed", "canceled")
 
 
+# --- live monitor (owner 12-14: "我可以在旁邊監聽整個過程嗎" -> "可以改，直接做監聽") ---------------------------------
+# Twilio forks the call audio to /stream/<random> (<Start><Stream>); every listener on /listen?k=<token> gets the same
+# frames and the transcript lines as they happen. Listen only: nothing a listener sends reaches the call.
+# The repo and its logs are public, so the brief holds only sha256(token) ("monitor_sha256"); the token itself never
+# appears here. Stdlib only - a minimal RFC 6455 server on the same port the tunnel already exposes.
+import secrets
+import struct
+
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+class Monitor:
+    stream_path = "/stream/" + secrets.token_urlsafe(18)
+    listeners = []
+    lock = threading.Lock()
+    connected = threading.Event()
+    frames = 0
+
+
+def ws_handshake(h):
+    key = h.headers.get("Sec-WebSocket-Key", "")
+    if "websocket" not in h.headers.get("Upgrade", "").lower() or not key:
+        return False
+    acc = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
+    h.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                   f"Sec-WebSocket-Accept: {acc}\r\n\r\n").encode())
+    h.wfile.flush()
+    h.close_connection = True
+    return True
+
+
+def ws_frame(payload, opcode=1):
+    n = len(payload)
+    head = bytes([0x80 | opcode])
+    if n < 126:
+        head += bytes([n])
+    elif n < 65536:
+        head += bytes([126]) + struct.pack(">H", n)
+    else:
+        head += bytes([127]) + struct.pack(">Q", n)
+    return head + payload
+
+
+def ws_read(rfile):
+    """One frame from a client -> (opcode, payload), or None when the socket is gone."""
+    try:
+        b = rfile.read(2)
+        if len(b) < 2:
+            return None
+        op, n = b[0] & 0x0F, b[1] & 0x7F
+        masked = b[1] & 0x80
+        if n == 126:
+            n = struct.unpack(">H", rfile.read(2))[0]
+        elif n == 127:
+            n = struct.unpack(">Q", rfile.read(8))[0]
+        if n > 1 << 20:
+            return None
+        mask = rfile.read(4) if masked else b""
+        data = rfile.read(n) if n else b""
+        if len(data) < n:
+            return None
+        if masked:
+            data = bytes(c ^ mask[i & 3] for i, c in enumerate(data))
+        return op, data
+    except (OSError, ValueError, struct.error):
+        return None
+
+
+def mon_send(obj):
+    if not Monitor.listeners:
+        return
+    frame = ws_frame(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode())
+    with Monitor.lock:
+        for w in list(Monitor.listeners):
+            try:
+                w.write(frame)
+                w.flush()
+            except OSError:
+                Monitor.listeners.remove(w)
+
+
+MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通話監聽</title><style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:18px;background:#111;color:#eee}
+button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
+#st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
+.b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
+<h2>通話監聽（只能聽，對方聽不到你）</h2><button id="go">開始監聽</button><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
+<script>
+const st=document.getElementById('st'),lg=document.getElementById('log');let ctx,next={},n=0;
+const MU=new Float32Array(256);for(let i=0;i<256;i++){let u=~i&255,s=u&128,e=(u>>4)&7,m=u&15,v=((m<<3)+132<<e)-132;MU[i]=(s?-v:v)/32768}
+function play(t,b64){const r=atob(b64),buf=ctx.createBuffer(1,r.length,8000),d=buf.getChannelData(0);
+ for(let i=0;i<r.length;i++)d[i]=MU[r.charCodeAt(i)];const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+ const now=ctx.currentTime;if(!next[t]||next[t]<now+0.05)next[t]=now+0.25;src.start(next[t]);next[t]+=buf.duration}
+document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';
+ ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+ const k=location.hash.replace(/^#k=/,'');const ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
+ ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
+ ws.onclose=()=>{st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.p){n++;play(m.t,m.p);if(n==1)st.textContent='通話中，正在播放聲音…'}
+  else if(m.log){const d=document.createElement('div');d.className=m.who=='bot'?'b':'t';d.textContent=(m.who=='bot'?'我方：':'對方（機器轉文字，可能不準）：')+m.log;lg.appendChild(d);scrollTo(0,document.body.scrollHeight)}
+  else if(m.status){st.textContent=m.status}}};
+</script></html>"""
+
+
 class Call:
     """One call's state, shared between the webhook threads and the main thread."""
 
@@ -89,13 +193,16 @@ class Call:
     def log(self, who, text):
         stamp = f"{time.time() - self.started:6.1f}s"
         print(f"[{stamp}] {'BOT ' if who == 'bot' else 'THEM'}: {text}", flush=True)
+        mon_send({"log": text, "who": who})
 
     # --- TwiML -------------------------------------------------------------
     def say(self, text):
         return f'<Say voice="{self.voice}" language="{self.language}">{escape(text)}</Say>'
 
     def gather(self, inner):
-        return (f'<Gather input="speech" action="/turn" method="POST" language="{self.language}" '
+        wait = self.brief.get("turn_timeout")       # 12-14: seconds of silence to sit through before the turn counts as empty
+        t = f'timeout="{int(wait)}" ' if wait else ""
+        return (f'<Gather input="speech" action="/turn" method="POST" language="{self.language}" {t}'
                 f'speechTimeout="auto" actionOnEmptyResult="true">{inner}</Gather>')
 
     def listen(self, inner=""):
@@ -117,7 +224,50 @@ class Call:
                 self.transcript.append(("bot", f"(pressed {d} on answer)"))
                 self.log("bot", f"(pressed {d} on answer)")
                 return self.twiml(f'<Play digits="{w}{d}"/>' + self.listen())
-            return self.twiml(self.listen())
+            return self.twiml(self._stream() + self.listen())
+
+    def _stream(self):
+        pu = getattr(self, "public_url", "")
+        if not (self.live and pu and self.brief.get("monitor_sha256")):
+            return ""
+        return f'<Start><Stream url="{escape("wss://" + pu.split("://", 1)[1] + Monitor.stream_path)}" track="both_tracks"/></Start>'
+
+    # --- prepared clips instead of one long message (owner 12-14: "1 min voice is too long ... if he asks detail, then
+    # the preset voice"). brief["clip_flow"] = {"clips": {"open","detail","have","none","bye": path}, "texts": {...},
+    # "have_words": [...], "none_words": [...]}. No model: what the other side says picks the next clip by keyword.
+    def _clip(self, name, final=False, intro=""):
+        cf = self.brief["clip_flow"]
+        self.last_clip = name
+        note = (intro + " " if intro else "") + f"(played clip '{name}': {(cf.get('texts') or {}).get(name, '')})"
+        self.transcript.append(("bot", note))
+        self.log("bot", note)
+        url = (getattr(self, "public_url", "") or "") + "/audio/" + urllib.parse.quote(os.path.basename(cf["clips"][name]))
+        body = (self.say(intro) if intro else "") + f"<Play>{escape(url)}</Play>"
+        return self.twiml(body + "<Hangup/>") if final else self.twiml(self.gather(body))
+
+    def _clip_turn(self, heard):
+        cf = self.brief["clip_flow"]
+        with self.lock:
+            if not heard:
+                self.empty_turns += 1
+                if self.empty_turns >= int(self.brief.get("max_empty_turns", 3)):
+                    return self._clip("bye", final=True)
+                return self._clip(getattr(self, "last_clip", "open"))      # silence: say the same thing once more
+            self.empty_turns = 0
+            self.transcript.append(("them", heard))
+            self.log("them", heard)
+            if getattr(self, "clip_asked", False):          # they answered the follow-up question: thank them and go
+                return self._clip("bye", final=True)
+            t = heard.lower().replace(" ", "")
+            none = any(w in t for w in cf.get("none_words") or ["没有", "沒有", "没卖", "沒賣", "不卖", "不賣", "卖完", "賣完", "没货", "沒貨", "缺货", "缺貨", "没得", "没了", "沒了"])
+            have = not none and any(w in t for w in cf.get("have_words") or ["有", "可以", "在的", "yes", "yeah"])
+            if none or have:
+                self.clip_asked = True
+                return self._clip("none" if none else "have")
+            if not getattr(self, "clip_detailed", False):   # "what kind?" / not understood: describe it once
+                self.clip_detailed = True
+                return self._clip("detail")
+            return self._clip("bye", final=True)
 
     def _key_rule(self, text):
         t = router._norm(text)
@@ -219,6 +369,19 @@ class Call:
     def _first_line(self):
         if self.outcome is None:
             self.outcome = "spoke_with_person"
+        if self.brief.get("clip_flow") and not getattr(self, "played_first", False):
+            self.played_first = True
+            return self._clip("open", intro=self.brief.get("intro_say", ""))
+        pf = self.brief.get("play_first")
+        if pf and not getattr(self, "played_first", False):
+            # owner 12-14: "發語音" - play the prepared recording, then wait for the other side to answer
+            self.played_first = True
+            intro = self.brief.get("intro_say", "")
+            note = (intro + " " if intro else "") + f"(played recording {os.path.basename(pf)}: {self.brief.get('play_first_text', '')})"
+            self.transcript.append(("bot", note))
+            self.log("bot", note)
+            url = (getattr(self, "public_url", "") or "") + "/audio/" + urllib.parse.quote(os.path.basename(pf))
+            return self.twiml(self.gather((self.say(intro) if intro else "") + f"<Play>{escape(url)}</Play>"))
         line, done = strip_marker(self._think())
         return self._speak(line, done)
 
@@ -251,6 +414,8 @@ class Call:
             return self.brief.get("goodbye", "I am sorry, something went wrong on my side. I will call back. Goodbye.") + " <END_CALL>"
 
     def next_turn(self, heard):
+        if self.brief.get("clip_flow"):
+            return self._clip_turn(heard)
         if heard:
             with self.lock:
                 kr = self._key_rule(heard)
@@ -271,7 +436,7 @@ class Call:
         with self.lock:
             if not heard:
                 self.empty_turns += 1
-                if self.empty_turns >= 3:
+                if self.empty_turns >= int(self.brief.get("max_empty_turns", 3)):
                     return self._speak(self.brief.get("goodbye", "I could not hear you. I will try again later, goodbye."), True)
                 return self._speak(self.brief.get("reprompt", "Sorry, I did not catch that. Could you say it again?"), False)
             self.empty_turns = 0
@@ -325,6 +490,61 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self._reply(200, "ok", "text/plain")
+        path = self.path.split("?")[0]
+        brief = self.call.brief if self.call else {}
+        files = [brief.get("play_first")] + list(((brief.get("clip_flow") or {}).get("clips") or {}).values())
+        for pf in [f for f in files if f]:
+            if path == "/audio/" + urllib.parse.quote(os.path.basename(pf)):
+                data = Path(pf).read_bytes()          # only files the brief names are ever served
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+        want = brief.get("monitor_sha256")
+        if want and path == "/monitor":
+            return self._reply(200, MONITOR_PAGE, "text/html")
+        if want and path == Monitor.stream_path:           # Twilio's audio; the random path is its credential
+            if not ws_handshake(self):
+                return self._reply(400, "websocket only", "text/plain")
+            while True:
+                fr = ws_read(self.rfile)
+                if fr is None or fr[0] == 8:
+                    break
+                if fr[0] == 9:
+                    self.wfile.write(ws_frame(fr[1], 10)); self.wfile.flush(); continue
+                if fr[0] != 1:
+                    continue
+                try:
+                    m = json.loads(fr[1])
+                except ValueError:
+                    continue
+                if m.get("event") == "media":
+                    Monitor.frames += 1
+                    mon_send({"t": m["media"].get("track", "inbound")[0], "p": m["media"]["payload"]})
+                elif m.get("event") == "stop":
+                    break
+            return
+        if want and path == "/listen":
+            k = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("k", [""])[0]
+            if not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), want):
+                return self._reply(403, "no", "text/plain")
+            if not ws_handshake(self):
+                return self._reply(400, "websocket only", "text/plain")
+            with Monitor.lock:
+                Monitor.listeners.append(self.wfile)
+            Monitor.connected.set()
+            print(f"[monitor] listener connected ({len(Monitor.listeners)})", flush=True)
+            while True:                                    # listen only: whatever the browser sends is dropped
+                fr = ws_read(self.rfile)
+                if fr is None or fr[0] == 8:
+                    break
+            with Monitor.lock:
+                if self.wfile in Monitor.listeners:
+                    Monitor.listeners.remove(self.wfile)
+            print("[monitor] listener left", flush=True)
+            return
         self._reply(404, "not found", "text/plain")
 
     def do_POST(self):
@@ -408,6 +628,28 @@ def open_tunnel():
     raise SystemExit("no cloudflared quick tunnel came up after 3 tries")
 
 
+def publish_monitor_url(call, public_url):
+    """The quick tunnel's hostname is random, so the person who will listen has to be told it: commit it as
+    calls/<id>/monitor-url.txt. It is useless without the token (only its sha256 is in the brief)."""
+    bid = getattr(call, "brief_id", "call")
+    f = Path("calls") / bid / "monitor-url.txt"
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(public_url + "/monitor\n", encoding="utf-8")
+        g = ["git", "-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+        subprocess.run(g + ["add", "-f", str(f)], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", f"call: monitor URL for {bid}"], check=True)
+        for i in range(3):
+            if subprocess.run(g + ["pull", "-q", "--rebase", "origin", "main"]).returncode == 0 and \
+               subprocess.run(g + ["push", "-q", "origin", "HEAD:main"]).returncode == 0:
+                print("[monitor] URL published", flush=True)
+                return
+            time.sleep(3)
+        print("[monitor] could not publish the URL", flush=True)
+    except Exception as e:
+        print(f"[monitor] publish failed: {e}", flush=True)
+
+
 # --- Twilio REST -------------------------------------------------------------
 def twilio(method, path, sid, token, data=None):
     url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}{path}"
@@ -425,6 +667,17 @@ def live_call(call, public_url):
     if frm.isdigit():        # stored without the plus sign; Twilio wants E.164
         frm = "+" + frm
     limit = int(float(call.brief.get("max_minutes", 5)) * 60)
+    if call.brief.get("monitor_sha256"):
+        publish_monitor_url(call, public_url)
+        wait = int(call.brief.get("monitor_wait_seconds", 300))
+        print(f"[monitor] waiting up to {wait} s for the listener before dialling", flush=True)
+        if not Monitor.connected.wait(wait):
+            print("[monitor] nobody is listening - NOT dialling", flush=True)
+            call.status = "no-listener"
+            call.outcome = "no_listener_not_dialled"
+            return
+        mon_send({"status": "已連線，現在撥號給 " + call.brief.get("to_name", "")})
+        time.sleep(2)
     res = twilio("POST", "/Calls.json", sid, token, {
         "To": call.brief["to"], "From": call.brief.get("from", frm),
         "Url": public_url + "/voice", "Method": "POST",
@@ -437,6 +690,7 @@ def live_call(call, public_url):
         "MachineDetection": "DetectMessageEnd", "AsyncAmd": "true",
         "AsyncAmdStatusCallback": public_url + "/amd", "AsyncAmdStatusCallbackMethod": "POST",
         "MachineDetectionTimeout": "30",
+        **({"Record": "true", "RecordingChannels": "dual"} if call.brief.get("record") else {}),
     })
     call.sid = res["sid"]
     print(f"[twilio] call {call.sid} -> {call.brief['to']} (status {res['status']})", flush=True)
@@ -455,6 +709,52 @@ def live_call(call, public_url):
             twilio("POST", f"/Calls/{call.sid}.json", sid, token, {"Status": "completed"})
         except Exception as e:
             print(f"hangup failed: {e}", flush=True)
+
+
+def save_recordings(call, brief_id):
+    """brief["record"]: fetch the call's audio from Twilio and keep it ENCRYPTED under recordings/ (owner 12-14: "最好要
+    錄下來 ... 轉音不一定對"). The repo is public and the audio holds a third party's voice, so the mp3 never touches
+    git or an artifact in the clear: a random key encrypts it (AES-256), agent/recording.pub (RSA) encrypts the key,
+    and only the holder of the private key can open it. The workflow uploads recordings/ as an artifact."""
+    sid, token = os.environ.get("TWILIO_ACCOUNT_SID", ""), os.environ.get("TWILIO_AUTH_TOKEN", "")
+    pub = Path(__file__).parent / "recording.pub"
+    if not (call.brief.get("record") and call.sid and sid and token):
+        return []
+    if not pub.exists():
+        print("[rec] agent/recording.pub is missing - recording left on Twilio only", flush=True)
+        return []
+    recs = []
+    for _ in range(18):                       # the recording appears a few seconds after the call ends
+        try:
+            recs = twilio("GET", f"/Calls/{call.sid}/Recordings.json", sid, token).get("recordings") or []
+        except Exception as e:
+            print(f"[rec] list failed: {e}", flush=True)
+        if recs and all(r.get("status") == "completed" for r in recs):
+            break
+        time.sleep(5)
+    out = Path("recordings"); out.mkdir(exist_ok=True)
+    saved = []
+    for r in recs:
+        try:
+            req = urllib.request.Request(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Recordings/{r['sid']}.mp3")
+            req.add_header("Authorization", "Basic " + base64.b64encode(f"{sid}:{token}".encode()).decode())
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                audio = resp.read()
+            key = out / "k.tmp"; key.write_bytes(base64.b64encode(os.urandom(32)))
+            raw = out / "a.tmp"; raw.write_bytes(audio)
+            name = f"{brief_id}-{r['sid']}"
+            subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-pass", f"file:{key}",
+                            "-in", str(raw), "-out", str(out / f"{name}.mp3.enc")], check=True)
+            subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", str(pub), "-pkeyopt", "rsa_padding_mode:oaep",
+                            "-in", str(key), "-out", str(out / f"{name}.key.enc")], check=True)
+            key.unlink(); raw.unlink()
+            saved.append({"recording_sid": r["sid"], "seconds": r.get("duration"), "bytes": len(audio), "file": f"{name}.mp3.enc"})
+            print(f"[rec] {r['sid']} {r.get('duration')} s, {len(audio)} bytes -> recordings/{name}.mp3.enc (encrypted)", flush=True)
+        except Exception as e:
+            print(f"[rec] {r.get('sid')} failed: {e}", flush=True)
+    for f in out.glob("*.tmp"):
+        f.unlink()
+    return saved
 
 
 # --- dry run: a simulated counterpart drives the same webhooks ------------------
@@ -594,10 +894,16 @@ def main():
         Handler.public_url = public_url
         Handler.auth_token = os.environ.get("TWILIO_AUTH_TOKEN", "")
         print(f"[tunnel] {public_url}", flush=True)
+        call.public_url = public_url
+        call.brief_id = brief_path.stem
         try:
             live_call(call, public_url)
         finally:
             tunnel.kill()
+        try:
+            call.recordings = save_recordings(call, brief_path.stem)
+        except Exception as e:
+            print(f"[rec] not saved: {e}", flush=True)
         srv.shutdown()
         runs.append(("live", call))
     else:
