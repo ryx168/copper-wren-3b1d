@@ -152,13 +152,18 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="tk" style="display:none;margin-top:12px;background:#c62828">我來接手（撥我的手機）</button><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="tk" style="display:none;margin-top:12px;background:#c62828">我來接手（撥我的手機）</button><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
 <script>
 const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk');let ctx,next={},n=0,mute=0,ws;
 const MU=new Float32Array(256);for(let i=0;i<256;i++){let u=~i&255,s=u&128,e=(u>>4)&7,m=u&15,v=((m<<3)+132<<e)-132;MU[i]=(s?-v:v)/32768}
 function play(t,b64){const r=atob(b64),buf=ctx.createBuffer(1,r.length,8000),d=buf.getChannelData(0);
  for(let i=0;i<r.length;i++)d[i]=MU[r.charCodeAt(i)];const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
  const now=ctx.currentTime;if(!next[t]||next[t]<now+0.05)next[t]=now+0.25;src.start(next[t]);next[t]+=buf.duration}
+fetch('/info?k='+encodeURIComponent(location.hash.replace(/^#k=/,''))).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+ const f=x=>{x=String(x||'');const m=x.replace(/\D/g,'').match(/^1?(\d{3})(\d{3})(\d{4})$/);return m?m[1]+'-'+m[2]+'-'+m[3]:x};
+ document.getElementById('inf').innerHTML='';const a=(t,v)=>{const d=document.createElement('div');d.textContent=t+v;document.getElementById('inf').appendChild(d)};
+ a('準備撥給：',j.name||'');a('對方號碼：',f(j.to));a('對方會看到的來電號碼：',f(j.from));if(j.takeover)a('接手：','已啟用（會撥您的手機）')
+}).catch(()=>{document.getElementById('inf').textContent='讀不到撥號資料（連結的金鑰不對，或通話工作還沒啟動）。'});
 document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';
  ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
@@ -569,6 +574,19 @@ class Handler(BaseHTTPRequestHandler):
         if want and path == "/monitor":
             print("[monitor] page opened", flush=True)      # 12-15: tells a run nobody listened to apart from a page that never loaded
             return self._reply(200, MONITOR_PAGE, "text/html")
+        if want and path == "/info":
+            # owner 12-15: "show the phone, you will prepare to call". Shown BEFORE the button is pressed, only to
+            # the holder of the monitor key; the numbers are never printed or stored.
+            k = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("k", [""])[0]
+            if not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), want):
+                return self._reply(403, "no", "text/plain")
+            to = str(brief.get("to", ""))
+            if to.startswith("env:"):
+                to = os.environ.get(to[4:], "").strip()
+            return self._reply(200, json.dumps({"name": brief.get("to_name", ""), "to": to,
+                                                "from": brief.get("from") or os.environ.get("TWILIO_PHONE_NUMBER", ""),
+                                                "takeover": bool(brief.get("takeover") and os.environ.get("OWNER_PHONE"))}),
+                               "application/json")
         if want and path == Monitor.stream_path:           # Twilio's audio; the random path is its credential
             if not ws_handshake(self):
                 return self._reply(400, "websocket only", "text/plain")
