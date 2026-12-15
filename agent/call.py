@@ -674,34 +674,60 @@ def serve(call):
 
 
 # --- cloudflared quick tunnel ---------------------------------------------
+def _edge_health(url):
+    """True when the tunnel answers /health. 12-15: three runs in a row failed although tunnels were created - the
+    runner's resolver had cached "no such host" for the brand-new hostname. So ask Cloudflare's DNS over HTTPS for the
+    address and connect to it directly (curl --resolve); fall back to the ordinary lookup."""
+    host = url.split("://", 1)[1]
+    try:
+        req = urllib.request.Request(f"https://1.1.1.1/dns-query?name={host}&type=A", headers={"Accept": "application/dns-json"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            ips = [a["data"] for a in json.load(r).get("Answer", []) if a.get("type") == 1]
+    except Exception:
+        ips = []
+    for ip in ips[:2]:
+        try:
+            out = subprocess.run(["curl", "-s", "-m", "6", "--resolve", f"{host}:443:{ip}", url + "/health"],
+                                 capture_output=True, text=True, timeout=10).stdout
+            if out.strip() == "ok":
+                return True
+        except Exception:
+            pass
+    try:
+        with urllib.request.urlopen(url + "/health", timeout=5) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def _tunnel_once(protocol):
     proc = subprocess.Popen(
         ["cloudflared", "tunnel", "--url", f"http://localhost:{PORT}", "--no-autoupdate", "--protocol", protocol],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     url = None
+    tail = []
     deadline = time.time() + 60
     while time.time() < deadline and url is None:
         line = proc.stdout.readline()
         if not line:
             break
+        tail = (tail + [line.strip()])[-4:]
         m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
         if m:
             url = m.group(0)
     if not url:
         proc.kill()
-        print(f"[tunnel] {protocol}: no trycloudflare.com URL within 60 s", flush=True)
+        why = "cloudflared exited" if proc.poll() is not None or time.time() < deadline else "60 s passed"
+        print(f"[tunnel] {protocol}: no trycloudflare.com URL ({why}); last lines: {' | '.join(t[-160:] for t in tail)}", flush=True)
         return None, None
     # keep draining its output so the process never blocks on a full pipe
     threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, "")], daemon=True).start()
-    # the edge needs a few seconds before the hostname resolves everywhere
-    for _ in range(45):
-        try:
-            with urllib.request.urlopen(url + "/health", timeout=5) as r:
-                if r.status == 200:
-                    return proc, url
-        except Exception:
-            pass
-        time.sleep(2)
+    # the edge needs a few seconds before the hostname exists; do not look it up through the runner's resolver too early
+    time.sleep(8)
+    for _ in range(30):
+        if _edge_health(url):
+            return proc, url
+        time.sleep(3)
     proc.kill()
     print(f"[tunnel] {protocol}: {url} never answered /health", flush=True)
     return None, None
@@ -709,13 +735,16 @@ def _tunnel_once(protocol):
 
 def open_tunnel():
     # 12-10: two quick tunnels in a row failed on Actions (no URL / no /health); http2 is steadier there than QUIC.
+    # 12-15: five tries with a pause - the quick-tunnel service refuses some requests outright.
     # Nothing is dialled until a tunnel answers, so trying again here never makes a second call.
-    for protocol in ("http2", "http2", "quic"):
+    for i, protocol in enumerate(("http2", "http2", "quic", "http2", "quic")):
+        if i:
+            time.sleep(10)
         proc, url = _tunnel_once(protocol)
         if url:
             print(f"[tunnel] up via {protocol}", flush=True)
             return proc, url
-    raise SystemExit("no cloudflared quick tunnel came up after 3 tries")
+    raise SystemExit("no cloudflared quick tunnel came up after 5 tries")
 
 
 def publish_monitor_url(call, public_url):
