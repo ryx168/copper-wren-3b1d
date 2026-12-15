@@ -1,7 +1,7 @@
 {
   "id": "test-self-1215",
   "live": true,
-  "finished_at": "2026-12-15 19:43 UTC",
+  "finished_at": "2026-12-15 19:55 UTC",
   "provider": "cloudflare",
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "scenario": "live",
@@ -16,7 +16,7 @@
     "phones": [],
     "dates": []
   },
-  "summary": "Not achieved\nNo facts confirmed by the other party\nFollow-up needed to reach a listener and inquire about the product",
+  "summary": "Not achieved\nNo facts confirmed\nFollow-up with another call to reach a listener",
   "follow_ups": [],
   "transcript": []
 }
