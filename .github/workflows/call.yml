@@ -31,12 +31,13 @@ concurrency:
 jobs:
   call:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50   # listener wait (7) + assistant (5) + owner take-over (20) + setup
     env:
       PYTHONUTF8: "1"
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+      OWNER_PHONE: ${{ secrets.OWNER_PHONE }}   # take-over target; only ever sent to Twilio, never logged
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
     steps:
@@ -105,16 +106,6 @@ jobs:
             echo "=== $b ==="
             python agent/call.py "$b" $flag
           done
-
-      # brief "record": true - the audio is encrypted on the runner (agent/recording.pub); only the key holder can open it
-      - name: keep the encrypted recording
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: recordings-${{ github.run_number }}
-          path: recordings/*.enc
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: commit the transcript back
         if: always()
