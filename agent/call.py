@@ -772,8 +772,18 @@ def live_call(call, public_url):
             return
         mon_send({"status": "已連線，現在撥號給 " + call.brief.get("to_name", "")})
         time.sleep(2)
+    # "to": "env:NAME" keeps a private number out of this public repo: it is read from that secret at run time and
+    # is never written back to the brief, the transcript or a log line (owner 12-15: test call to his own phone).
+    to = call.brief["to"]
+    private = to.startswith("env:")
+    if private:
+        to = os.environ.get(to[4:], "").strip().replace(" ", "").replace("-", "")
+        if not to:
+            raise SystemExit(f"brief 'to' is {call.brief['to']} but that secret is not set for this job")
+        if to.isdigit():
+            to = "+" + to
     res = twilio("POST", "/Calls.json", sid, token, {
-        "To": call.brief["to"], "From": call.brief.get("from", frm),
+        "To": to, "From": call.brief.get("from", frm),
         "Url": public_url + "/voice", "Method": "POST",
         "StatusCallback": public_url + "/status", "StatusCallbackMethod": "POST",
         "StatusCallbackEvent": "completed",
@@ -787,7 +797,7 @@ def live_call(call, public_url):
         **({"Record": "true", "RecordingChannels": "dual"} if call.brief.get("record") else {}),
     })
     call.sid = res["sid"]
-    print(f"[twilio] call {call.sid} -> {call.brief['to']} (status {res['status']})", flush=True)
+    print(f"[twilio] call {call.sid} -> {'(private number)' if private else to} (status {res['status']})", flush=True)
     # the status callback normally ends the wait; polling covers a lost webhook
     deadline = time.time() + limit + 120
     while not call.ended.wait(5) and time.time() < deadline:
