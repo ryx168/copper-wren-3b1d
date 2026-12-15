@@ -739,7 +739,34 @@ def _tunnel_once(protocol):
     return None, None
 
 
+def _named_tunnel():
+    """Owner 12-15 ("use call.findbest.me"): a fixed tunnel on his own Cloudflare account instead of the free quick
+    tunnels, which failed five runs in a row that day (429s, hostnames that never resolved). Needs the secret
+    CF_TUNNEL_TOKEN and the host name in CALL_PUBLIC_HOST; the tunnel's public hostname must point at
+    http://127.0.0.1:<PORT>. The monitor link is then always https://<host>/monitor#k=<token>."""
+    tok, host = os.environ.get("CF_TUNNEL_TOKEN", "").strip(), os.environ.get("CALL_PUBLIC_HOST", "").strip()
+    if not (tok and host):
+        return None, None
+    url = "https://" + host
+    proc = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "run"], env=dict(os.environ, TUNNEL_TOKEN=tok),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)   # token via env, never argv
+    threading.Thread(target=lambda: [None for _ in iter(proc.stdout.readline, "")], daemon=True).start()
+    for _ in range(40):
+        if proc.poll() is not None:
+            break
+        if _edge_health(url):
+            return proc, url
+        time.sleep(3)
+    proc.kill()
+    print(f"[tunnel] named tunnel {host} did not answer /health ({_edge_health.last}); falling back to a quick tunnel", flush=True)
+    return None, None
+
+
 def open_tunnel():
+    proc, url = _named_tunnel()
+    if url:
+        print("[tunnel] up via the named tunnel", flush=True)
+        return proc, url
     # 12-10: two quick tunnels in a row failed on Actions (no URL / no /health); http2 is steadier there than QUIC.
     # 12-15: five tries with a pause - the quick-tunnel service refuses some requests outright.
     # Nothing is dialled until a tunnel answers, so trying again here never makes a second call.
