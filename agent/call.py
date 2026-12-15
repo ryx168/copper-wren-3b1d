@@ -687,22 +687,28 @@ def _edge_health(url):
         ips = []
     for ip in ips[:2]:
         try:
-            out = subprocess.run(["curl", "-s", "-m", "6", "--resolve", f"{host}:443:{ip}", url + "/health"],
+            out = subprocess.run(["curl", "-s", "-m", "6", "-w", "\n%{http_code}", "--resolve", f"{host}:443:{ip}", url + "/health"],
                                  capture_output=True, text=True, timeout=10).stdout
-            if out.strip() == "ok":
+            if out.strip().startswith("ok"):
                 return True
+            _edge_health.last = "edge said " + out.strip().replace("\n", " ")[-60:]
         except Exception:
             pass
     try:
         with urllib.request.urlopen(url + "/health", timeout=5) as r:
             return r.status == 200
-    except Exception:
+    except Exception as e:
+        if not ips:
+            _edge_health.last = f"no address yet ({type(e).__name__})"
         return False
+
+
+_edge_health.last = ""
 
 
 def _tunnel_once(protocol):
     proc = subprocess.Popen(
-        ["cloudflared", "tunnel", "--url", f"http://localhost:{PORT}", "--no-autoupdate", "--protocol", protocol],
+        ["cloudflared", "tunnel", "--url", f"http://127.0.0.1:{PORT}", "--no-autoupdate", "--protocol", protocol],   # not "localhost": the server listens on IPv4 only
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     url = None
     tail = []
@@ -729,7 +735,7 @@ def _tunnel_once(protocol):
             return proc, url
         time.sleep(3)
     proc.kill()
-    print(f"[tunnel] {protocol}: {url} never answered /health", flush=True)
+    print(f"[tunnel] {protocol}: {url} never answered /health ({_edge_health.last})", flush=True)
     return None, None
 
 
@@ -739,7 +745,7 @@ def open_tunnel():
     # Nothing is dialled until a tunnel answers, so trying again here never makes a second call.
     for i, protocol in enumerate(("http2", "http2", "quic", "http2", "quic")):
         if i:
-            time.sleep(10)
+            time.sleep(30)          # the provisioning API answers 429 when asked again too soon
         proc, url = _tunnel_once(protocol)
         if url:
             print(f"[tunnel] up via {protocol}", flush=True)
