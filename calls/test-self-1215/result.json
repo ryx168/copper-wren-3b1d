@@ -1,22 +1,101 @@
 {
   "id": "test-self-1215",
   "live": true,
-  "finished_at": "2026-12-15 19:55 UTC",
+  "finished_at": "2026-12-15 20:21 UTC",
   "provider": "cloudflare",
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "scenario": "live",
-  "status": "no-listener",
-  "answered_by": null,
-  "duration_s": null,
-  "call_sid": null,
-  "outcome": "no_listener_not_dialled",
+  "status": "completed",
+  "answered_by": "machine_end_other",
+  "duration_s": 88,
+  "call_sid": "CAecb6a38b41ac9ce1d63e33ffa392490e",
+  "outcome": "spoke_with_person",
   "keys_pressed": [],
   "facts_heard": {
     "emails": [],
     "phones": [],
     "dates": []
   },
-  "summary": "Not achieved\nNo facts confirmed\nFollow-up with another call to reach a listener",
-  "follow_ups": [],
-  "transcript": []
+  "summary": "1. Not achieved\n2. None of the facts were confirmed by the other party\n3. No follow-up needed as the call was unproductive due to lack of coherent response from the other party.",
+  "follow_ups": [
+    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+  ],
+  "transcript": [
+    {
+      "who": "them",
+      "text": "Message message。"
+    },
+    {
+      "who": "them",
+      "text": "Accessory。"
+    },
+    {
+      "who": "them",
+      "text": "Prestar to。"
+    },
+    {
+      "who": "them",
+      "text": "Are you stupid。"
+    },
+    {
+      "who": "bot",
+      "text": "我是顾客的AI助理，正在代表测试通话打电话给您，想询问一下贵店是否有卖文公尺，也叫鲁班尺。"
+    },
+    {
+      "who": "them",
+      "text": "Plus one to report to to Mandarin。"
+    },
+    {
+      "who": "bot",
+      "text": "您好，我想问一下贵店现在有文公尺（鲁班尺）现货吗？"
+    },
+    {
+      "who": "them",
+      "text": "X plus two。"
+    },
+    {
+      "who": "bot",
+      "text": "这把文公尺上面需要有「财、病、离、义、官、劫、害、本」的吉凶刻度，用于量门窗、神桌的尺寸。"
+    },
+    {
+      "who": "them",
+      "text": "Are you stupid。"
+    },
+    {
+      "who": "bot",
+      "text": "对不起，如果我说的话让您感到不适，请原谅。我们重新开始吧，我想问一下贵店现在有文公尺（鲁班尺）现货吗？"
+    },
+    {
+      "who": "them",
+      "text": "Price to to Mandarin to access your problem。"
+    },
+    {
+      "who": "bot",
+      "text": "如果贵店有文公尺（鲁班尺）现货，您能告诉我大概多少钱吗？"
+    },
+    {
+      "who": "them",
+      "text": "Are you stupid。"
+    },
+    {
+      "who": "bot",
+      "text": "对不起，我不明白您的意思。如果您能告诉我文公尺的价格或者是否有现货，我将非常感谢。"
+    },
+    {
+      "who": "them",
+      "text": "Christmas equality。"
+    },
+    {
+      "who": "bot",
+      "text": "我不太清楚您说的“Christmas equality”是什么意思。如果没有文公尺现货，贵店可以帮忙订购吗？大概需要等多久才能到货？谢谢。"
+    },
+    {
+      "who": "them",
+      "text": "Price for to access number to。"
+    },
+    {
+      "who": "bot",
+      "text": "如果贵店有文公尺（鲁班尺）现货，您能告诉我大概多少钱吗？或者如果需要订购，订购的价格是多少？ 好的，打扰您了，谢谢，再见。"
+    }
+  ]
 }
