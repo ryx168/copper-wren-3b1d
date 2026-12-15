@@ -1,0 +1,105 @@
+{
+  "to": "env:OWNER_PHONE",
+  "to_name": "測試：打給自己（扮演店家）",
+  "on_behalf_of": "測試通話",
+  "caller_name": "顾客的 AI 助理",
+  "language": "zh-CN",
+  "goal": "询问店里有没有卖文公尺（也叫鲁班尺）：上面有「财、病、离、义、官、劫、害、本」吉凶刻度的卷尺或直尺，用来量门窗、神桌尺寸。问清楚有没有现货、大概多少钱、没货的话能不能订和要等多久，然后礼貌结束通话。",
+  "facts": [
+    "顾客想买一把文公尺（鲁班尺），卷尺或直尺都可以",
+    "尺上要有「财、病、离、义、官、劫、害、本」的吉凶刻度",
+    "用途：量门、窗、神桌的尺寸",
+    "顾客人在大温哥华地区，可以自己到店里买",
+    "这通电话只是询问，今天不下订单、不付款",
+    "你不知道顾客的姓名、电话和地址；如果对方要，就说顾客之后会自己打电话或直接到店里"
+  ],
+  "questions": [
+    "店里现在有文公尺（鲁班尺）现货吗？",
+    "大概多少钱？",
+    "如果没有现货，可以帮忙订吗？大概要等多久？",
+    "营业时间是几点到几点？"
+  ],
+  "must_not": [
+    "下订单、付订金、答应购买或预留",
+    "说出任何姓名、电话号码、地址或电邮",
+    "编造事实里没有的内容",
+    "对方听不懂普通话或不方便时不要纠缠：道谢后马上结束通话",
+    "对方说广东话或英语而你听不明白时，礼貌说顾客会自己再联系，然后结束"
+  ],
+  "disclose_ai": true,
+  "voicemail_message": "您好，这是一通自动电话，想请问贵店有没有卖文公尺，也就是鲁班尺。不用回电，顾客之后会自己再联系。谢谢，再见。",
+  "voicemail_times": 1,
+  "reprompt": "您好，请问还在吗？想请问贵店有没有卖文公尺，也就是鲁班尺？",
+  "goodbye": "好的，打扰您了，谢谢，再见。",
+  "menu": {
+    "max_steps": 2
+  },
+  "max_hold_seconds": 30,
+  "max_minutes": 6,
+  "max_turns": 8,
+  "ring_seconds": 45,
+  "live": true,
+  "simulate": {
+    "scenarios": [
+      {
+        "name": "asks what kind, then has it",
+        "amd": "human",
+        "answer": [
+          "喂，你好"
+        ],
+        "script": [
+          "什么尺？",
+          "哦，有啊",
+          "十五块，开到六点"
+        ]
+      },
+      {
+        "name": "none",
+        "amd": "human",
+        "answer": [
+          "喂"
+        ],
+        "script": [
+          "没有卖这个",
+          "可以订，两个星期"
+        ]
+      },
+      {
+        "name": "silent",
+        "amd": "human",
+        "answer": [
+          "喂"
+        ],
+        "script": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      }
+    ]
+  },
+  "intro_say": "您好，这通电话会录音。",
+  "record": true,
+  "turn_timeout": 15,
+  "max_empty_turns": 4,
+  "clip_flow": {
+    "clips": {
+      "open": "calls/audio/1-open.mp3",
+      "detail": "calls/audio/2-detail.mp3",
+      "have": "calls/audio/3-have-price.mp3",
+      "none": "calls/audio/4-none-order.mp3",
+      "bye": "calls/audio/5-bye.mp3"
+    },
+    "texts": {
+      "open": "您好，我是代人查詢的語音助理。請問貴店有沒有賣文公尺，也就是魯班尺？",
+      "detail": "就是上面有財、病、離、義、官、劫、害、本，吉凶刻度的尺，用來量門窗和神桌尺寸。捲尺或直尺都可以。請問店裡有嗎？",
+      "have": "太好了。請問大概多少錢？今天營業到幾點？",
+      "none": "了解。請問可以幫忙訂嗎？大概要等多久？",
+      "bye": "好的，謝謝您，顧客會自己再聯絡。再見。"
+    }
+  },
+  "monitor_sha256": "de2a6c249b4445b15836ddcf16059311737c8ab9887355aaa55d9fb359ebd971",
+  "monitor_wait_seconds": 600,
+  "takeover": true
+}
