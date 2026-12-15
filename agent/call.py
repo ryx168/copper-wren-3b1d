@@ -152,21 +152,25 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（只能聽，對方聽不到你）</h2><button id="go">開始監聽</button><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="tk" style="display:none;margin-top:12px;background:#c62828">我來接手（撥我的手機）</button><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
 <script>
-const st=document.getElementById('st'),lg=document.getElementById('log');let ctx,next={},n=0;
+const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk');let ctx,next={},n=0,mute=0,ws;
 const MU=new Float32Array(256);for(let i=0;i<256;i++){let u=~i&255,s=u&128,e=(u>>4)&7,m=u&15,v=((m<<3)+132<<e)-132;MU[i]=(s?-v:v)/32768}
 function play(t,b64){const r=atob(b64),buf=ctx.createBuffer(1,r.length,8000),d=buf.getChannelData(0);
  for(let i=0;i<r.length;i++)d[i]=MU[r.charCodeAt(i)];const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
  const now=ctx.currentTime;if(!next[t]||next[t]<now+0.05)next[t]=now+0.25;src.start(next[t]);next[t]+=buf.duration}
 document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';
  ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
- const k=location.hash.replace(/^#k=/,'');const ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
+ const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
  ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
  ws.onclose=()=>{st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.p){n++;play(m.t,m.p);if(n==1)st.textContent='通話中，正在播放聲音…'}
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){tk.style.display='block'}
+  if(m.taken===1){mute=1;tk.style.display='none'}if(m.taken===0){mute=0;tk.disabled=false;tk.style.display='block'}
+  if(m.p){n++;if(!mute)play(m.t,m.p);if(n==1)st.textContent='通話中，正在播放聲音…'}
   else if(m.log){const d=document.createElement('div');d.className=m.who=='bot'?'b':'t';d.textContent=(m.who=='bot'?'我方：':'對方（機器轉文字，可能不準）：')+m.log;lg.appendChild(d);scrollTo(0,document.body.scrollHeight)}
   else if(m.status){st.textContent=m.status}}};
+tk.onclick=function(){if(!ws||ws.readyState!=1)return;if(!confirm('要接手嗎？AI 會停止，系統會撥您的手機，接起來就是您和對方直接講。'))return;
+ tk.disabled=true;st.textContent='正在接手…';ws.send(JSON.stringify({cmd:'takeover'}))};
 </script></html>"""
 
 
@@ -467,6 +471,43 @@ class Call:
 
 
 # --- webhook server ---------------------------------------------------------
+# --- owner takes the call over (owner 12-15: "continue to build monitoring the voice call, and I can continue the
+# call, anytime"). brief["takeover"] = true and the OWNER_PHONE secret: a listener presses the button on the monitor
+# page, the other side hears one short hold line, Twilio rings the owner's phone and bridges the two. The far end
+# only ever sees the Twilio number (callerId), never the owner's. The number is read from the environment and goes
+# nowhere but Twilio's API over HTTPS - never a log line, the brief or the repo (both are public).
+def takeover(call, public_url):
+    owner = os.environ.get("OWNER_PHONE", "").strip().replace(" ", "").replace("-", "")
+    tw = getattr(call, "_tw", None)
+    if not (call.brief.get("takeover") and owner and call.sid and tw) or call.ended.is_set():
+        mon_send({"status": "現在無法接手（電話還沒接通、已結束，或沒有設定接手的手機號碼）。"})
+        return False
+    with call.lock:
+        if getattr(call, "taken", False):
+            return False
+        call.taken = True
+    if owner.isdigit():
+        owner = "+" + owner
+    sid, token, frm = tw
+    mins = float(call.brief.get("takeover_max_minutes", 20))
+    hold = call.brief.get("takeover_say", "请稍等一下，马上有人跟您通话。")
+    doc = (f'<Response>{call.say(hold)}<Dial callerId="{escape(frm)}" timeout="25" timeLimit="{int(mins * 60)}" '
+           f'action="{escape(public_url)}/takeover-done" method="POST"><Number>{escape(owner)}</Number></Dial></Response>')
+    call.transcript.append(("bot", "(owner pressed take-over: hold line said, ringing the owner's phone)"))
+    call.log("bot", "(接手：已請對方稍等，正在撥您的手機)")
+    try:
+        twilio("POST", f"/Calls/{call.sid}.json", sid, token, {"Twiml": doc})
+    except Exception as e:                       # never print the request: it holds the number
+        call.taken = False
+        print(f"[takeover] Twilio refused the hand-over ({type(e).__name__})", flush=True)
+        mon_send({"status": "接手失敗，AI 繼續通話。"})
+        return False
+    call.taken_at = time.time()
+    print("[takeover] hand-over started", flush=True)
+    mon_send({"taken": 1, "status": "正在撥您的手機，請接聽。接通後就是您和對方直接通話；您掛斷，通話就結束。網頁聲音已關閉以免回音。"})
+    return True
+
+
 class Handler(BaseHTTPRequestHandler):
     call: Call = None
     public_url: str = ""
@@ -554,10 +595,22 @@ class Handler(BaseHTTPRequestHandler):
                 Monitor.listeners.append(q)
             Monitor.connected.set()
             print(f"[monitor] listener connected ({len(Monitor.listeners)})", flush=True)
-            while True:                                    # listen only: whatever the browser sends is dropped
+            if brief.get("takeover") and os.environ.get("OWNER_PHONE"):
+                try:
+                    q.put_nowait(ws_frame(b'{"cap":"takeover"}'))
+                except queue.Full:
+                    pass
+            while True:                                    # the only thing a listener can send is the take-over command
                 fr = ws_read(self.rfile)
                 if fr is None or fr[0] == 8:
                     break
+                if fr[0] == 1 and brief.get("takeover"):
+                    try:
+                        cmd = json.loads(fr[1]).get("cmd")
+                    except (ValueError, AttributeError):
+                        cmd = None
+                    if cmd == "takeover":
+                        threading.Thread(target=takeover, args=(self.call, self.public_url), daemon=True).start()
             with Monitor.lock:
                 if q in Monitor.listeners:
                     Monitor.listeners.remove(q)
@@ -586,6 +639,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(200, "")
         if path == "/turn":
             return self._reply(200, self.call.next_turn(params.get("SpeechResult", "").strip()))
+        if path == "/takeover-done":
+            ds = params.get("DialCallStatus", "")
+            secs = params.get("DialCallDuration", "")
+            print(f"[takeover] owner leg ended: {ds} {secs}".rstrip(), flush=True)
+            if ds == "completed":                      # the owner talked and hung up: the call is over
+                self.call.outcome = "owner_took_over"
+                self.call.transcript.append(("bot", f"(owner spoke with them directly for {secs or '?'} s - see the recording)"))
+                mon_send({"status": "您已掛斷，通話結束。"})
+                return self._reply(200, self.call.twiml("<Hangup/>"))
+            self.call.taken = False                    # no answer / busy: the assistant carries on
+            self.call.transcript.append(("bot", f"(take-over not answered: {ds}; assistant resumed)"))
+            mon_send({"taken": 0, "status": "您的手機沒有接通，AI 繼續通話。"})
+            sorry = self.call.brief.get("takeover_resume_say", "不好意思，让您久等了。")
+            self.call.log("bot", sorry)
+            return self._reply(200, self.call.twiml(self.call.gather(self.call.say(sorry))))
         if path == "/status":
             st = params.get("CallStatus", "")
             print(f"[status] {st}", flush=True)
@@ -689,6 +757,10 @@ def live_call(call, public_url):
     if frm.isdigit():        # stored without the plus sign; Twilio wants E.164
         frm = "+" + frm
     limit = int(float(call.brief.get("max_minutes", 5)) * 60)
+    if call.brief.get("takeover") and os.environ.get("OWNER_PHONE"):
+        # the owner's own conversation must not be cut at the assistant's limit; max_turns still bounds the assistant
+        limit += int(float(call.brief.get("takeover_max_minutes", 20)) * 60)
+    call._tw = (sid, token, frm)
     if call.brief.get("monitor_sha256"):
         publish_monitor_url(call, public_url)
         wait = int(call.brief.get("monitor_wait_seconds", 300))
