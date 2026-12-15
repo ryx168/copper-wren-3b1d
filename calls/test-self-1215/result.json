@@ -1,49 +1,22 @@
 {
   "id": "test-self-1215",
   "live": true,
-  "finished_at": "2026-12-15 19:02 UTC",
+  "finished_at": "2026-12-15 19:14 UTC",
   "provider": "scripted",
   "model": "scripted",
   "scenario": "live",
-  "status": "completed",
-  "answered_by": "machine_end_other",
-  "duration_s": 45,
-  "call_sid": "CAb22a234baa61d9a30672a8df9e0a2e50",
-  "outcome": "spoke_with_person",
+  "status": "no-listener",
+  "answered_by": null,
+  "duration_s": null,
+  "call_sid": null,
+  "outcome": "no_listener_not_dialled",
   "keys_pressed": [],
   "facts_heard": {
     "emails": [],
     "phones": [],
     "dates": []
   },
-  "summary": "Status: completed. 6 turns; no model key, so no AI summary (fixed lines and voicemail only).",
-  "follow_ups": [
-    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
-  ],
-  "transcript": [
-    {
-      "who": "them",
-      "text": "You have any message send。"
-    },
-    {
-      "who": "bot",
-      "text": "您好，这通电话会录音。 (played clip 'open': 您好，我是代人查詢的語音助理。請問貴店有沒有賣文公尺，也就是魯班尺？)"
-    },
-    {
-      "who": "them",
-      "text": "PS4 to Express。"
-    },
-    {
-      "who": "bot",
-      "text": "(played clip 'detail': 就是上面有財、病、離、義、官、劫、害、本，吉凶刻度的尺，用來量門窗和神桌尺寸。捲尺或直尺都可以。請問店裡有嗎？)"
-    },
-    {
-      "who": "them",
-      "text": "Price for  to access。"
-    },
-    {
-      "who": "bot",
-      "text": "(played clip 'bye': 好的，謝謝您，顧客會自己再聯絡。再見。)"
-    }
-  ]
+  "summary": "Status: no-listener. 0 turns; no model key, so no AI summary (fixed lines and voicemail only).",
+  "follow_ups": [],
+  "transcript": []
 }
