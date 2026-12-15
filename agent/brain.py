@@ -3,6 +3,7 @@
 Provider chain, first one whose key is present wins:
   ANTHROPIC_API_KEY  -> Claude (official SDK)
   XAI_API_KEY        -> Grok, the model behind Grok Bot (OpenAI-shaped HTTP)
+  GITHUB_MODELS_TOKEN-> GitHub Models, free with the workflow's own token (permissions: models: read)
   (none)             -> a scripted responder, so the pipeline runs green with zero secrets
 
 Every provider returns plain spoken text. A reply that ends the call carries
@@ -88,16 +89,22 @@ class Brain:
     def __init__(self, brief):
         self.brief = brief
         self.system = system_prompt(brief)
-        self.model = brief.get("model")
+        want = brief.get("model") or ""
         self._no_fallback = False
+        # brief["model"] is used only by the provider it belongs to (claude-* / grok-* / publisher/name)
         if os.environ.get("ANTHROPIC_API_KEY"):
             self.client = anthropic.Anthropic()
             self.provider = "anthropic"
-            self.model = self.model or "claude-opus-5-5"
+            self.model = want if want.startswith("claude-") else "claude-opus-5-5"
         elif os.environ.get("XAI_API_KEY"):
             self.client = None
             self.provider = "xai"
-            self.model = self.model or "grok-4-fast"
+            self.model = want if want.startswith("grok-") else "grok-4-fast"
+        elif os.environ.get("GITHUB_MODELS_TOKEN"):
+            # owner 12-15: "could use free model like in cloudflare or git". Free tier, rate limited.
+            self.client = None
+            self.provider = "github"
+            self.model = brief.get("github_model") or (want if "/" in want else "openai/gpt-4.1-mini")
         else:
             self.client = None
             self.provider = "scripted"
@@ -110,6 +117,8 @@ class Brain:
             return self._anthropic(transcript)
         if self.provider == "xai":
             return self._xai(transcript)
+        if self.provider == "github":
+            return self._github(transcript)
         return self._scripted(transcript)
 
     def _create(self, **kw):
@@ -152,6 +161,28 @@ class Brain:
             data = json.load(r)
         return data["choices"][0]["message"]["content"].strip()
 
+    def _github(self, transcript, system=None):
+        body = json.dumps({
+            "model": self.model,
+            "messages": [{"role": "system", "content": system or self.system}] + _history(transcript),
+            "max_tokens": 300,
+            "temperature": 0.4,
+        }).encode()
+        err = None
+        for attempt in range(2):                 # the free tier answers 429 now and then: one quick retry
+            req = urllib.request.Request(
+                "https://models.github.ai/inference/chat/completions", data=body,
+                headers={"Authorization": "Bearer " + os.environ["GITHUB_MODELS_TOKEN"],
+                         "Content-Type": "application/json", "Accept": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    data = json.load(r)
+                return (data["choices"][0]["message"]["content"] or "").strip()
+            except Exception as e:
+                err = e
+                print(f"[brain] github models attempt {attempt + 1} failed: {type(e).__name__} {getattr(e, 'code', '')}", flush=True)
+        raise err
+
     def _scripted(self, transcript):
         """Zero-key responder: states the goal, asks, confirms, says goodbye."""
         b = self.brief
@@ -187,6 +218,10 @@ class Brain:
                     "2) the facts the other party confirmed, 3) any follow-up needed. Plain text."}],
             )
             return "".join(b.text for b in resp.content if b.type == "text").strip()
+        if self.provider == "github":
+            return self._github([("them", f"Call goal: {self.brief['goal']}\nCall status: {status}\n\nTranscript:\n{text}")],
+                                system="In three short lines: 1) outcome (achieved / partial / not achieved), 2) the facts "
+                                       "the other party confirmed, 3) any follow-up needed. Plain text.")
         if self.provider == "xai":
             return self._xai([("them", f"Summarize this call in three short lines (outcome, confirmed facts, follow-up):\n{text}")])
         return f"Status: {status}. {len(transcript)} turns; no model key, so no AI summary (fixed lines and voicemail only)."
