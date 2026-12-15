@@ -162,7 +162,8 @@ function play(t,b64){const r=atob(b64),buf=ctx.createBuffer(1,r.length,8000),d=b
 fetch('/info?k='+encodeURIComponent(location.hash.replace(/^#k=/,''))).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
  const f=x=>{x=String(x||'');const m=x.replace(/\D/g,'').match(/^1?(\d{3})(\d{3})(\d{4})$/);return m?m[1]+'-'+m[2]+'-'+m[3]:x};
  document.getElementById('inf').innerHTML='';const a=(t,v)=>{const d=document.createElement('div');d.textContent=t+v;document.getElementById('inf').appendChild(d)};
- a('準備撥給：',j.name||'');a('對方號碼：',f(j.to));a('對方會看到的來電號碼：',f(j.from));if(j.takeover)a('接手：','已啟用（會撥您的手機）')
+ a('準備撥給：',j.name||'');a('對方號碼：',f(j.to));a('對方會看到的來電號碼：',f(j.from));if(j.takeover)a('接手：','已啟用（會撥您的手機）');
+ if(j.open_until)a('頁面開放到：',new Date(j.open_until*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'（之前按按鈕都可以）')
 }).catch(()=>{document.getElementById('inf').textContent='讀不到撥號資料（連結的金鑰不對，或通話工作還沒啟動）。'});
 document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';
  ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
@@ -585,7 +586,8 @@ class Handler(BaseHTTPRequestHandler):
                 to = os.environ.get(to[4:], "").strip()
             return self._reply(200, json.dumps({"name": brief.get("to_name", ""), "to": to,
                                                 "from": brief.get("from") or os.environ.get("TWILIO_PHONE_NUMBER", ""),
-                                                "takeover": bool(brief.get("takeover") and os.environ.get("OWNER_PHONE"))}),
+                                                "takeover": bool(brief.get("takeover") and os.environ.get("OWNER_PHONE")),
+                                                "open_until": int(getattr(Monitor, "open_until", 0) or 0)}),
                                "application/json")
         if want and path == Monitor.stream_path:           # Twilio's audio; the random path is its credential
             if not ws_handshake(self):
@@ -852,7 +854,10 @@ def live_call(call, public_url):
     call._tw = (sid, token, frm)
     if call.brief.get("monitor_sha256"):
         publish_monitor_url(call, public_url)
-        wait = int(call.brief.get("monitor_wait_seconds", 300))
+        # owner 12-15: "the git actions should active 6 hours" - the page stays up until the listener comes. GitHub ends
+        # any job at 6 h, so the wait is capped to leave room for the call and a take-over inside that limit.
+        wait = min(int(call.brief.get("monitor_wait_seconds", 300)), 19200)
+        Monitor.open_until = time.time() + wait
         print(f"[monitor] waiting up to {wait} s for the listener before dialling", flush=True)
         if not Monitor.connected.wait(wait):
             print("[monitor] nobody is listening - NOT dialling", flush=True)
