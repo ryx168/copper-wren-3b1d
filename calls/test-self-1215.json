@@ -100,7 +100,7 @@
     }
   },
   "monitor_sha256": "de2a6c249b4445b15836ddcf16059311737c8ab9887355aaa55d9fb359ebd971",
-  "monitor_wait_seconds": 600,
+  "monitor_wait_seconds": 19200,
   "takeover": true,
   "model": "claude-sonnet-5-5"
 }
