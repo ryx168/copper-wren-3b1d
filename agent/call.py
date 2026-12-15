@@ -389,7 +389,7 @@ class Call:
     def _first_line(self):
         if self.outcome is None:
             self.outcome = "spoke_with_person"
-        if self.brief.get("clip_flow") and not getattr(self, "played_first", False):
+        if self._clips_on() and not getattr(self, "played_first", False):
             self.played_first = True
             return self._clip("open", intro=self.brief.get("intro_say", ""))
         pf = self.brief.get("play_first")
@@ -433,8 +433,14 @@ class Call:
             print(f"brain error: {e}", flush=True)
             return self.brief.get("goodbye", "I am sorry, something went wrong on my side. I will call back. Goodbye.") + " <END_CALL>"
 
+    def _clips_on(self):
+        """Prepared clips answer by keyword and cannot understand anything (12-15 test: they played all three clips
+        to a voicemail). They are the fallback for a run with no model key; with a model, the model speaks.
+        brief["clip_flow_always"] = true keeps the clips even then."""
+        return bool(self.brief.get("clip_flow")) and (self.brain.provider == "scripted" or bool(self.brief.get("clip_flow_always")))
+
     def next_turn(self, heard):
-        if self.brief.get("clip_flow"):
+        if self._clips_on():
             return self._clip_turn(heard)
         if heard:
             with self.lock:
