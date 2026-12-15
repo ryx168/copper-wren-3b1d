@@ -561,6 +561,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         want = brief.get("monitor_sha256")
         if want and path == "/monitor":
+            print("[monitor] page opened", flush=True)      # 12-15: tells a run nobody listened to apart from a page that never loaded
             return self._reply(200, MONITOR_PAGE, "text/html")
         if want and path == Monitor.stream_path:           # Twilio's audio; the random path is its credential
             if not ws_handshake(self):
@@ -586,8 +587,10 @@ class Handler(BaseHTTPRequestHandler):
         if want and path == "/listen":
             k = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("k", [""])[0]
             if not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), want):
+                print(f"[monitor] listen refused: wrong or missing key ({len(k)} chars)", flush=True)
                 return self._reply(403, "no", "text/plain")
             if not ws_handshake(self):
+                print("[monitor] listen refused: not a websocket request", flush=True)
                 return self._reply(400, "websocket only", "text/plain")
             q = queue.Queue(maxsize=600)                   # ~6 s of both tracks
             threading.Thread(target=mon_writer, args=(q, self.wfile), daemon=True).start()
