@@ -23,7 +23,6 @@ on:
 
 permissions:
   contents: write
-  models: read   # free GitHub Models with the workflow's own token
 
 concurrency:
   group: call-${{ github.ref }}
@@ -43,7 +42,8 @@ jobs:
       CALL_PUBLIC_HOST: call.findbest.me
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-      GITHUB_MODELS_TOKEN: ${{ github.token }}   # free model when no paid key is set
+      CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}       # Cloudflare Workers AI: the free voice when no paid key is set
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
