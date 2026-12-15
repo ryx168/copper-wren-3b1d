@@ -25,13 +25,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: call-${{ github.ref }}
+  group: call-${{ github.ref }}-${{ inputs.brief || 'push' }}   # a 6-hour wait for one brief must not hold up another
   cancel-in-progress: false
 
 jobs:
   call:
     runs-on: ubuntu-latest
-    timeout-minutes: 50   # listener wait (7) + assistant (5) + owner take-over (20) + setup
+    timeout-minutes: 360  # GitHub's maximum: listener wait (up to 5 h 20 min) + assistant + owner take-over (20) + setup
     env:
       PYTHONUTF8: "1"
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
