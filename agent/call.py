@@ -835,8 +835,10 @@ def live_call(call, public_url):
             call.status = "no-listener"
             call.outcome = "no_listener_not_dialled"
             return
-        mon_send({"status": "已連線，現在撥號給 " + call.brief.get("to_name", "")})
-        time.sleep(2)
+        # owner 12-15: "you need show which number is calling". Shown only to the listener (token-gated), never printed.
+        mon_send({"status": "已連線，現在撥號給 " + call.brief.get("to_name", "") + "。來電顯示的號碼會是 " + call.brief.get("from", frm)})
+        mon_send({"log": "來電顯示的號碼：" + call.brief.get("from", frm), "who": "bot"})
+        time.sleep(4)
     # "to": "env:NAME" keeps a private number out of this public repo: it is read from that secret at run time and
     # is never written back to the brief, the transcript or a log line (owner 12-15: test call to his own phone).
     to = call.brief["to"]
