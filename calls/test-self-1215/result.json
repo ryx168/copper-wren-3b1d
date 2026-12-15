@@ -1,15 +1,15 @@
 {
   "id": "test-self-1215",
   "live": false,
-  "finished_at": "2026-12-15 19:18 UTC",
-  "provider": "github",
-  "model": "openai/gpt-4.1-mini",
+  "finished_at": "2026-12-15 19:32 UTC",
+  "provider": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "scenarios": [
     {
       "scenario": "asks what kind, then has it",
       "status": "completed",
       "answered_by": "human",
-      "duration_s": 0,
+      "duration_s": 11,
       "call_sid": null,
       "outcome": "spoke_with_person",
       "keys_pressed": [],
@@ -18,7 +18,7 @@
         "phones": [],
         "dates": []
       },
-      "summary": "(summary failed: Expecting value: line 1 column 1 (char 0))",
+      "summary": "Outcome: achieved\nConfirmed facts: The store has the requested 文公尺 (鲁班尺) in stock, priced around 15 yuan, and is open until 6 PM.\nFollow-up needed: None, as the customer's inquiry was fully addressed.",
       "follow_ups": [
         "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
       ],
@@ -29,7 +29,31 @@
         },
         {
           "who": "bot",
-          "text": "好的，打扰您了，谢谢，再见。"
+          "text": "您好，我是顾客的AI助理，打电话是为了询问一下贵店有没有卖文公尺，也叫鲁班尺，特别是上面有「财、病、离、义、官、劫、害、本」吉凶刻度的卷尺或直尺。"
+        },
+        {
+          "who": "them",
+          "text": "什么尺？"
+        },
+        {
+          "who": "bot",
+          "text": "就是文公尺或者鲁班尺，通常用来量门窗、神桌的尺寸，上面有特殊的吉凶刻度，包括「财、病、离、义、官、劫、害、本」这些字。店里现在有这种现货吗？"
+        },
+        {
+          "who": "them",
+          "text": "哦，有啊"
+        },
+        {
+          "who": "bot",
+          "text": "太好了！那么，这种文公尺或者鲁班尺的大概价格是多少呢？"
+        },
+        {
+          "who": "them",
+          "text": "十五块，开到六点"
+        },
+        {
+          "who": "bot",
+          "text": "明白了，价格大概是十五块钱，营业时间到六点。那么，如果我想买的话，可以直接到店里购买吗？谢谢您的帮助，再见"
         }
       ]
     },
@@ -37,7 +61,7 @@
       "scenario": "none",
       "status": "completed",
       "answered_by": "human",
-      "duration_s": 0,
+      "duration_s": 2,
       "call_sid": null,
       "outcome": "spoke_with_person",
       "keys_pressed": [],
@@ -46,7 +70,7 @@
         "phones": [],
         "dates": []
       },
-      "summary": "(summary failed: Expecting value: line 1 column 1 (char 0))",
+      "summary": "1. Not achieved\n2. 店里没有卖文公尺（也叫鲁班尺）\n3. 需要进一步询问其他可能的供应商或店家关于文公尺的购买信息",
       "follow_ups": [
         "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
       ],
@@ -57,7 +81,15 @@
         },
         {
           "who": "bot",
-          "text": "好的，打扰您了，谢谢，再见。"
+          "text": "您好，我是顾客的AI助理，正在代表测试通话打电话。请问贵店有卖文公尺（也叫鲁班尺）吗？"
+        },
+        {
+          "who": "them",
+          "text": "没有卖这个"
+        },
+        {
+          "who": "bot",
+          "text": "谢谢您的回复。那么，如果我想买这种文公尺，需要订购的话，大概要等多久才能到货呢？"
         }
       ]
     },
@@ -65,7 +97,7 @@
       "scenario": "silent",
       "status": "completed",
       "answered_by": "human",
-      "duration_s": 0,
+      "duration_s": 1,
       "call_sid": null,
       "outcome": "spoke_with_person",
       "keys_pressed": [],
@@ -74,7 +106,7 @@
         "phones": [],
         "dates": []
       },
-      "summary": "(summary failed: Expecting value: line 1 column 1 (char 0))",
+      "summary": "1. Not achieved\n2. None confirmed\n3. No follow-up needed, as the call was not successfully answered.",
       "follow_ups": [
         "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
       ],
@@ -82,6 +114,22 @@
         {
           "who": "them",
           "text": "喂"
+        },
+        {
+          "who": "bot",
+          "text": "您好，我是顾客的AI助理，打电话询问一下贵店有没有卖文公尺，也叫鲁班尺，特别是上面有「财、病、离、义、官、劫、害、本」吉凶刻度的卷尺或直尺。"
+        },
+        {
+          "who": "bot",
+          "text": "您好，请问还在吗？想请问贵店有没有卖文公尺，也就是鲁班尺？"
+        },
+        {
+          "who": "bot",
+          "text": "您好，请问还在吗？想请问贵店有没有卖文公尺，也就是鲁班尺？"
+        },
+        {
+          "who": "bot",
+          "text": "您好，请问还在吗？想请问贵店有没有卖文公尺，也就是鲁班尺？"
         },
         {
           "who": "bot",
