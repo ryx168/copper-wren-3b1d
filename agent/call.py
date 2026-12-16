@@ -91,6 +91,17 @@ def secret_to(spec, key):
     return bytes(a ^ b for a, b in zip(raw, stream)).decode("utf-8", "replace")
 
 
+def media_xor(data, key):
+    """brief media "*.enc": the owner's own copies of recordings that must not sit readable in this public repo
+    (12-15: 「我們是自己放」). Same idea as secret_to: decrypted only after the monitor page connects with its key."""
+    out = bytearray(len(data))
+    for i in range(0, len(data), 32):
+        blk = hashlib.sha256(f"call-media:{key}:{i // 32}".encode()).digest()
+        for j, b in enumerate(data[i:i + 32]):
+            out[i + j] = b ^ blk[j]
+    return bytes(out)
+
+
 class Monitor:
     stream_path = "/stream/" + secrets.token_urlsafe(18)
     listeners = []
@@ -742,6 +753,10 @@ class Handler(BaseHTTPRequestHandler):
         for pf in [f for f in files if f]:
             if path == "/audio/" + urllib.parse.quote(os.path.basename(pf)):
                 data = Path(pf).read_bytes()          # only files the brief names are ever served
+                if pf.endswith(".enc"):
+                    if not Monitor.key:
+                        return self._reply(404, "no", "text/plain")
+                    data = media_xor(data, Monitor.key)
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/mpeg")
                 self.send_header("Content-Length", str(len(data)))
