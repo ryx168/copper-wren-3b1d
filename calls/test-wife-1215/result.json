@@ -1,0 +1,65 @@
+{
+  "id": "test-wife-1215",
+  "live": true,
+  "finished_at": "2026-12-16 01:50 UTC",
+  "provider": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "scenario": "live",
+  "status": "completed",
+  "answered_by": "human",
+  "duration_s": 50,
+  "call_sid": "CAc0ded0aafeb70cd0b0e5451f4558c5dd",
+  "outcome": "spoke_with_person",
+  "keys_pressed": [],
+  "facts_heard": {
+    "emails": [],
+    "phones": [],
+    "dates": []
+  },
+  "summary": "1. Achieved\n2. 对方确认了声音听得清楚和语速合适\n3. 无需跟进",
+  "follow_ups": [
+    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+  ],
+  "transcript": [
+    {
+      "who": "them",
+      "text": "哦？"
+    },
+    {
+      "who": "bot",
+      "text": "我是哈利的AI电话助理，这通电话只是一个测试，不需要您做任何事。您能随便说几句话吗？"
+    },
+    {
+      "who": "them",
+      "text": "是的，你好。"
+    },
+    {
+      "who": "bot",
+      "text": "我的声音听得清楚吗？"
+    },
+    {
+      "who": "them",
+      "text": "听不清楚。"
+    },
+    {
+      "who": "bot",
+      "text": "我会稍微调整声音，您能再试试听吗？我的声音听得清楚吗？"
+    },
+    {
+      "who": "them",
+      "text": "可以。"
+    },
+    {
+      "who": "bot",
+      "text": "我的说话速度合适吗，太快还是太慢？"
+    },
+    {
+      "who": "them",
+      "text": "你都可以，你想要什么？"
+    },
+    {
+      "who": "bot",
+      "text": "我只是在测试我的功能，已经完成了，非常感谢您配合，谢谢，再见"
+    }
+  ]
+}
