@@ -118,7 +118,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add calls/*/transcript.md calls/*/result.json 2>/dev/null || true
-          git add recordings/*.enc 2>/dev/null || true   # encrypted only (12-15: they were being thrown away)
+          git add -f recordings/*.enc 2>/dev/null || true   # encrypted only (12-15: they were being thrown away)
           git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
           git commit -m "call: transcript for run ${{ github.run_number }}"
           for i in 1 2 3; do
