@@ -1,0 +1,55 @@
+{
+  "id": "test-wife-luban-1215",
+  "live": true,
+  "finished_at": "2026-12-16 01:56 UTC",
+  "provider": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "scenario": "live",
+  "status": "completed",
+  "answered_by": "human",
+  "duration_s": 76,
+  "call_sid": "CA5501ac19b754d06974335d2b1f17492d",
+  "outcome": "owner_took_over",
+  "keys_pressed": [],
+  "facts_heard": {
+    "emails": [],
+    "phones": [],
+    "dates": []
+  },
+  "summary": "1. Not achieved\n2. The store confirmed they do not have the requested 文公尺 (鲁班尺) in stock.\n3. No follow-up needed as the store also declined to assist with ordering the item.",
+  "follow_ups": [],
+  "transcript": [
+    {
+      "who": "them",
+      "text": "喂？"
+    },
+    {
+      "who": "bot",
+      "text": "您好，我是顾客的AI助理，打电话来询问一下贵店有没有卖文公尺，也就是鲁班尺，特别是上面有「财、病、离、义、官、劫、害、本」吉凶刻度的那种。"
+    },
+    {
+      "who": "them",
+      "text": "没有。"
+    },
+    {
+      "who": "bot",
+      "text": "谢谢您的回复。如果没有现货，那么贵店可以帮忙订购这种文公尺吗，大概要等多久才能到货呢？"
+    },
+    {
+      "who": "them",
+      "text": "我不需要。"
+    },
+    {
+      "who": "bot",
+      "text": "谢谢您的时间，很抱歉没有找到合适的产品。今天就到这里，谢谢，再见"
+    },
+    {
+      "who": "bot",
+      "text": "(owner pressed take-over: hold line said, ringing the owner's phone)"
+    },
+    {
+      "who": "bot",
+      "text": "(owner spoke with them directly for 26 s - see the recording)"
+    }
+  ]
+}
