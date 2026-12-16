@@ -1,0 +1,23 @@
+name: recordings
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 agent/fetch_recordings.py
+      - name: commit the encrypted recordings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add recordings/*.enc recordings/index.json
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "recordings: encrypted copies"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i * 5)); done
