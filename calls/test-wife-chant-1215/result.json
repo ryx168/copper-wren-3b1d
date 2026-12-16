@@ -1,14 +1,14 @@
 {
   "id": "test-wife-chant-1215",
   "live": true,
-  "finished_at": "2026-12-16 02:44 UTC",
+  "finished_at": "2026-12-16 02:50 UTC",
   "provider": "cloudflare",
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "scenario": "live",
   "status": "completed",
-  "answered_by": null,
-  "duration_s": 12,
-  "call_sid": "CA8042119ddf5c5f451846d3146776bd72",
+  "answered_by": "machine_end_beep",
+  "duration_s": 19,
+  "call_sid": "CAbdd6d691ff216a562a7dfd505eaa631c",
   "outcome": "owner_took_over",
   "keys_pressed": [],
   "facts_heard": {
@@ -16,20 +16,24 @@
     "phones": [],
     "dates": []
   },
-  "summary": "Outcome: not achieved\nThe other party confirmed: nothing, the call was taken over by the owner\nFollow-up needed: restart the call and follow the script from the beginning",
+  "summary": "1. Partial \n2. 对方确认了电话号码和价格 \n3. 需要继续完成电话的剩余步骤",
   "follow_ups": [],
   "transcript": [
     {
+      "who": "them",
+      "text": "Number 7。"
+    },
+    {
+      "who": "them",
+      "text": "IT IT 5.80。"
+    },
+    {
       "who": "bot",
-      "text": "(owner pressed take-over: hold line said, ringing the owner's phone)"
+      "text": "我是Harry的AI电话助理，Harry说您想听佛号，我现在放给您听，您也可以跟着念(播放錄音：chant)，您知道刚才放的是什么吗？"
     },
     {
       "who": "bot",
       "text": "(owner took over through the monitor page's microphone)"
-    },
-    {
-      "who": "them",
-      "text": "A k。"
     }
   ]
 }
