@@ -1,0 +1,34 @@
+name: twilio-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+      TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+      OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
+    steps:
+      - name: is the caller ID a Twilio-owned number? (prints no numbers, only yes/no and last 2 digits)
+        shell: python
+        run: |
+          import os, json, base64, urllib.request, re
+          sid, tok = os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"]
+          def get(p):
+              r = urllib.request.Request("https://api.twilio.com/2010-04-01/Accounts/" + sid + p)
+              r.add_header("Authorization", "Basic " + base64.b64encode(f"{sid}:{tok}".encode()).decode())
+              return json.load(urllib.request.urlopen(r, timeout=30))
+          d = lambda n: re.sub(r"\D", "", n or "")[-10:]
+          frm, own = d(os.environ.get("TWILIO_PHONE_NUMBER")), d(os.environ.get("OWNER_PHONE"))
+          owned = [d(x["phone_number"]) for x in get("/IncomingPhoneNumbers.json?PageSize=50")["incoming_phone_numbers"]]
+          verified = [d(x["phone_number"]) for x in get("/OutgoingCallerIds.json?PageSize=50")["outgoing_caller_ids"]]
+          acct = get(".json")
+          print("account type:", acct.get("type"), "| status:", acct.get("status"))
+          print("Twilio-owned numbers in the account:", len(owned), "ending", [n[-2:] for n in owned])
+          print("verified caller IDs:", len(verified), "ending", [n[-2:] for n in verified])
+          print("caller ID (TWILIO_PHONE_NUMBER) ends", frm[-2:], "| owned by Twilio:", frm in owned, "| verified caller ID:", frm in verified)
+          print("OWNER_PHONE ends", own[-2:], "| same as caller ID:", own == frm)
