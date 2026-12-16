@@ -190,7 +190,7 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始撥號</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始撥號」。按了電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始撥號</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#424242;border:2px solid #ef5350">掛斷電話（隨時可按）</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始撥號」。按了電話才會撥出。</div><div id="log"></div>
 <script>
 const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[],cap=null;
 function lin2mu(f){let x=Math.max(-1,Math.min(1,f))*32767|0;const sg=x<0?128:0;if(x<0)x=-x;x=Math.min(x,32635)+132;let e=7;for(let m=0x4000;(x&m)==0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
@@ -230,12 +230,12 @@ let rb=null;function ring(on){if(!on){if(rb){rb.forEach(o=>{try{o.stop()}catch(e
 document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='撥號中…';document.getElementById('ts').disabled=true;
  ac();ring(1);
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
- ws.onopen=()=>{st.textContent='已連線。正在撥號，對方電話響鈴中…（對方接起來後才會出現接手按鈕）'};
+ ws.onopen=()=>{hu.style.display='block';st.textContent='已連線。正在撥號，對方電話響鈴中…（對方接起來後才會出現接手按鈕）'};
  ws.onclose=()=>{ring(0);st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){cap=m}
   if(m.answered===1&&cap&&!talking&&!mute){if(cap.phone)tk.style.display='block';mc.style.display='block'}
   if(m.taken===1){mute=1;tk.style.display='none';mc.style.display='none'}
-  if(m.taken===2){talking=1;next={};tk.style.display='none';mc.style.display='none';hu.style.display='block'}
+  if(m.taken===2){talking=1;next={};tk.style.display='none';mc.style.display='none'}
   if(m.taken===0){mute=0;talking=0;tk.disabled=false;mc.disabled=false;tk.style.display='block';mc.style.display='block'}
   if(m.p){n++;if(n==1){ring(0);document.getElementById('go').textContent='通話中';st.textContent='通話中，正在播放聲音…'}if(!mute)play(m.t,m.p)}
   else if(m.log){const d=document.createElement('div');d.className=m.who=='bot'?'b':'t';d.textContent=(m.who=='bot'?'我方：':'對方（機器轉文字，可能不準）：')+m.log;lg.appendChild(d);scrollTo(0,document.body.scrollHeight)}
@@ -243,7 +243,7 @@ document.getElementById('go').onclick=function(){this.disabled=true;this.textCon
 mc.onclick=function(){if(!ws||ws.readyState!=1)return;mc.disabled=true;st.textContent='正在開啟麥克風…（瀏覽器會問是否允許，請按允許）';
  startMic().then(()=>{st.textContent='麥克風已開啟，正在接手…';ws.send(JSON.stringify({cmd:'talk'}))})
  .catch(()=>{mc.disabled=false;st.textContent='開不了麥克風（沒有允許，或這個瀏覽器不支援）。AI 繼續通話；也可以改用手機接手。'})};
-hu.onclick=function(){if(ws&&ws.readyState==1&&confirm('要掛斷電話嗎？')){ws.send(JSON.stringify({cmd:'hangup'}));hu.disabled=true}};
+hu.onclick=function(){if(ws&&ws.readyState==1&&confirm('要掛斷電話嗎？')){ws.send(JSON.stringify({cmd:'hangup'}));hu.disabled=true;ring(0);st.textContent='正在掛斷…'}};
 tk.onclick=function(){if(!ws||ws.readyState!=1)return;if(!confirm('要接手嗎？AI 會停止，系統會撥您的手機，接起來就是您和對方直接講。'))return;
  tk.disabled=true;st.textContent='正在接手…';ws.send(JSON.stringify({cmd:'takeover'}))};
 </script></html>"""
@@ -661,12 +661,21 @@ def takeover_mic(call, public_url):
 
 def hang_up(call):
     tw = getattr(call, "_tw", None)
-    if tw and call.sid:
+    if not (tw and call.sid):
+        mon_send({"status": "電話還沒撥出，沒有東西可以掛。"})
+        return
+    # an answered call ends with "completed"; one still ringing only with "canceled"
+    for status in (("completed", "canceled") if getattr(call, "answered", False) else ("canceled", "completed")):
         try:
-            twilio("POST", f"/Calls/{call.sid}.json", tw[0], tw[1], {"Status": "completed"})
-            print("[takeover] owner hung up from the page", flush=True)
+            twilio("POST", f"/Calls/{call.sid}.json", tw[0], tw[1], {"Status": status})
+            print(f"[hangup] owner hung up from the page ({status})", flush=True)
+            if not getattr(call, "taken", False):
+                call.outcome = "owner_hung_up"
+            mon_send({"status": "已掛斷。"})
+            return
         except Exception as e:
-            print(f"[takeover] hang-up refused ({type(e).__name__})", flush=True)
+            print(f"[hangup] Twilio refused {status} ({type(e).__name__})", flush=True)
+    mon_send({"status": "掛斷失敗，請再按一次。"})
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -839,7 +848,7 @@ class Handler(BaseHTTPRequestHandler):
                         threading.Thread(target=takeover, args=(self.call, self.public_url), daemon=True).start()
                     elif cmd == "talk":
                         threading.Thread(target=takeover_mic, args=(self.call, self.public_url), daemon=True).start()
-                    elif cmd == "hangup" and getattr(self.call, "taken", False):
+                    elif cmd == "hangup":
                         threading.Thread(target=hang_up, args=(self.call,), daemon=True).start()
             with Monitor.lock:
                 if q in Monitor.listeners:
