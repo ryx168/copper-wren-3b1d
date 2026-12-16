@@ -506,6 +506,11 @@ class Call:
             if done:
                 wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
                 return self.twiml(v + wait + "<Hangup/>")
+            if "<Play>" in v:
+                # 12-15 test: her answer during the 40 s melody barged in and cut it off after 18 s. A recording
+                # plays to the end OUTSIDE the <Gather>; only the words after it wait for the answer.
+                head, _, tail = v.rpartition("</Play>")
+                return self.twiml(head + "</Play>" + self.gather(tail))
             return self.twiml(self.gather(v))
         if done:
             wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
