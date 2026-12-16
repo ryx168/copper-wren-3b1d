@@ -100,6 +100,17 @@ class Monitor:
     key = ""
 
 
+class Talk:
+    """Owner 12-15 "轉接電話失敗, 看來需要 mic to answer": take over by speaking through the monitor page's microphone.
+    The call's TwiML becomes <Connect><Stream> to /talk/<random>: Twilio sends the other side's audio there and plays
+    whatever we send back - the owner's microphone, relayed from /listen."""
+    path = "/talk/" + secrets.token_urlsafe(18)
+    lock = threading.Lock()
+    wfile = None
+    sid = ""
+    sent = 0
+
+
 def ws_handshake(h):
     key = h.headers.get("Sec-WebSocket-Key", "")
     if "websocket" not in h.headers.get("Upgrade", "").lower() or not key:
@@ -179,9 +190,16 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="tk" style="display:none;margin-top:12px;background:#c62828">我來接手（撥我的手機）</button><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
 <script>
-const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk');let ctx,next={},n=0,mute=0,ws;
+const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[];
+function lin2mu(f){let x=Math.max(-1,Math.min(1,f))*32767|0;const sg=x<0?128:0;if(x<0)x=-x;x=Math.min(x,32635)+132;let e=7;for(let m=0x4000;(x&m)==0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
+function startMic(){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(s=>{
+ const src=ctx.createMediaStreamSource(s),pr=ctx.createScriptProcessor(2048,1,1),r=ctx.sampleRate/8000;let acc=0,cnt=0,pos=0;
+ pr.onaudioprocess=e=>{if(!talking||!ws||ws.readyState!=1)return;const d=e.inputBuffer.getChannelData(0);
+  for(let i=0;i<d.length;i++){acc+=d[i];cnt++;pos++;if(pos>=r){pos-=r;micbuf.push(lin2mu(acc/cnt));acc=0;cnt=0}}
+  if(micbuf.length>=160){let b='';for(const v of micbuf)b+=String.fromCharCode(v);micbuf=[];ws.send(JSON.stringify({mic:btoa(b)}))}};
+ src.connect(pr);pr.connect(ctx.destination)})}
 const MU=new Float32Array(256);for(let i=0;i<256;i++){let u=~i&255,s=u&128,e=(u>>4)&7,m=u&15,v=((m<<3)+132<<e)-132;MU[i]=(s?-v:v)/32768}
 function play(t,b64){const r=atob(b64),buf=ctx.createBuffer(1,r.length,8000),d=buf.getChannelData(0);
  for(let i=0;i<r.length;i++)d[i]=MU[r.charCodeAt(i)];const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
@@ -197,11 +215,17 @@ document.getElementById('go').onclick=function(){this.disabled=true;this.textCon
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
  ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
  ws.onclose=()=>{st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){tk.style.display='block'}
-  if(m.taken===1){mute=1;tk.style.display='none'}if(m.taken===0){mute=0;tk.disabled=false;tk.style.display='block'}
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){if(m.phone)tk.style.display='block';mc.style.display='block'}
+  if(m.taken===1){mute=1;tk.style.display='none';mc.style.display='none'}
+  if(m.taken===2){talking=1;next={};tk.style.display='none';mc.style.display='none';hu.style.display='block'}
+  if(m.taken===0){mute=0;talking=0;tk.disabled=false;mc.disabled=false;tk.style.display='block';mc.style.display='block'}
   if(m.p){n++;if(!mute)play(m.t,m.p);if(n==1)st.textContent='通話中，正在播放聲音…'}
   else if(m.log){const d=document.createElement('div');d.className=m.who=='bot'?'b':'t';d.textContent=(m.who=='bot'?'我方：':'對方（機器轉文字，可能不準）：')+m.log;lg.appendChild(d);scrollTo(0,document.body.scrollHeight)}
   else if(m.status){st.textContent=m.status}}};
+mc.onclick=function(){if(!ws||ws.readyState!=1)return;mc.disabled=true;st.textContent='正在開啟麥克風…（瀏覽器會問是否允許，請按允許）';
+ startMic().then(()=>{st.textContent='麥克風已開啟，正在接手…';ws.send(JSON.stringify({cmd:'talk'}))})
+ .catch(()=>{mc.disabled=false;st.textContent='開不了麥克風（沒有允許，或這個瀏覽器不支援）。AI 繼續通話；也可以改用手機接手。'})};
+hu.onclick=function(){if(ws&&ws.readyState==1&&confirm('要掛斷電話嗎？')){ws.send(JSON.stringify({cmd:'hangup'}));hu.disabled=true}};
 tk.onclick=function(){if(!ws||ws.readyState!=1)return;if(!confirm('要接手嗎？AI 會停止，系統會撥您的手機，接起來就是您和對方直接講。'))return;
  tk.disabled=true;st.textContent='正在接手…';ws.send(JSON.stringify({cmd:'takeover'}))};
 </script></html>"""
@@ -446,7 +470,8 @@ class Call:
         self.transcript.append(("bot", line))
         self.log("bot", line)
         if done:
-            return self.twiml(self.say(line) + "<Hangup/>")
+            wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
+            return self.twiml(self.say(line) + wait + "<Hangup/>")
         return self.twiml(self.gather(self.say(line)))
 
     def first_turn(self):
@@ -553,6 +578,45 @@ def takeover(call, public_url):
     return True
 
 
+def takeover_mic(call, public_url):
+    tw = getattr(call, "_tw", None)
+    if not (call.brief.get("takeover") and call.sid and tw) or call.ended.is_set():
+        mon_send({"status": "現在無法接手（電話還沒接通或已經結束）。"})
+        return False
+    with call.lock:
+        if getattr(call, "taken", False):
+            return False
+        call.taken = True
+    sid, token, _ = tw
+    hold = call.brief.get("takeover_mic_say", "好的，请稍等，我请本人跟您说。")
+    url = "wss://" + public_url.split("://", 1)[1] + Talk.path
+    doc = f'<Response>{call.say(hold)}<Connect><Stream url="{escape(url)}"/></Connect></Response>'
+    call.transcript.append(("bot", "(owner took over through the monitor page's microphone)"))
+    call.log("bot", "(接手：您用網頁麥克風直接跟對方講)")
+    try:
+        twilio("POST", f"/Calls/{call.sid}.json", sid, token, {"Twiml": doc})
+    except Exception as e:
+        call.taken = False
+        print(f"[takeover] Twilio refused the microphone hand-over ({type(e).__name__})", flush=True)
+        mon_send({"taken": 0, "status": "接手失敗，AI 繼續通話。"})
+        return False
+    call.taken_at = time.time()
+    call.outcome = "owner_took_over"
+    print("[takeover] microphone hand-over started", flush=True)
+    mon_send({"taken": 2, "status": "接手中：對方正在聽一句「請稍等」，幾秒後就是您直接講話。"})
+    return True
+
+
+def hang_up(call):
+    tw = getattr(call, "_tw", None)
+    if tw and call.sid:
+        try:
+            twilio("POST", f"/Calls/{call.sid}.json", tw[0], tw[1], {"Status": "completed"})
+            print("[takeover] owner hung up from the page", flush=True)
+        except Exception as e:
+            print(f"[takeover] hang-up refused ({type(e).__name__})", flush=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     call: Call = None
     public_url: str = ""
@@ -641,9 +705,42 @@ class Handler(BaseHTTPRequestHandler):
                     continue
                 if m.get("event") == "media":
                     Monitor.frames += 1
-                    mon_send({"t": m["media"].get("track", "inbound")[0], "p": m["media"]["payload"]})
+                    if Talk.wfile is None:                 # while the owner talks, /talk carries the audio
+                        mon_send({"t": m["media"].get("track", "inbound")[0], "p": m["media"]["payload"]})
                 elif m.get("event") == "stop":
                     break
+            return
+        if want and path == Talk.path:                     # Twilio's two-way stream; the random path is its credential
+            if not ws_handshake(self):
+                return self._reply(400, "websocket only", "text/plain")
+            with Talk.lock:
+                Talk.wfile = self.wfile
+            print("[talk] two-way stream connected", flush=True)
+            while True:
+                fr = ws_read(self.rfile)
+                if fr is None or fr[0] == 8:
+                    break
+                if fr[0] == 9:
+                    with Talk.lock:
+                        self.wfile.write(ws_frame(fr[1], 10)); self.wfile.flush()
+                    continue
+                if fr[0] != 1:
+                    continue
+                try:
+                    m = json.loads(fr[1])
+                except ValueError:
+                    continue
+                ev = m.get("event")
+                if ev == "start":
+                    Talk.sid = m.get("start", {}).get("streamSid", "") or m.get("streamSid", "")
+                    mon_send({"status": "已接通：現在是您直接跟對方講話（對方聽到的是您的麥克風）。"})
+                elif ev == "media":
+                    mon_send({"t": "i", "p": m["media"]["payload"]})
+                elif ev == "stop":
+                    break
+            with Talk.lock:
+                Talk.wfile = None
+            print(f"[talk] two-way stream ended ({Talk.sent} microphone chunks sent)", flush=True)
             return
         if want and path == "/listen":
             k = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("k", [""])[0]
@@ -660,9 +757,9 @@ class Handler(BaseHTTPRequestHandler):
                 Monitor.listeners.append(q)
             Monitor.connected.set()
             print(f"[monitor] listener connected ({len(Monitor.listeners)})", flush=True)
-            if brief.get("takeover") and os.environ.get("OWNER_PHONE"):
+            if brief.get("takeover"):                      # microphone take-over needs no phone number
                 try:
-                    q.put_nowait(ws_frame(b'{"cap":"takeover"}'))
+                    q.put_nowait(ws_frame(json.dumps({"cap": "takeover", "phone": bool(os.environ.get("OWNER_PHONE"))}).encode()))
                 except queue.Full:
                     pass
             while True:                                    # the only thing a listener can send is the take-over command
@@ -671,11 +768,26 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 if fr[0] == 1 and brief.get("takeover"):
                     try:
-                        cmd = json.loads(fr[1]).get("cmd")
+                        msg = json.loads(fr[1])
+                        cmd = msg.get("cmd")
                     except (ValueError, AttributeError):
-                        cmd = None
-                    if cmd == "takeover":
+                        msg, cmd = {}, None
+                    if msg.get("mic"):                     # owner's microphone, 8 kHz mu-law, base64
+                        with Talk.lock:
+                            if Talk.wfile is not None and Talk.sid:
+                                try:
+                                    Talk.wfile.write(ws_frame(json.dumps({"event": "media", "streamSid": Talk.sid,
+                                                                          "media": {"payload": msg["mic"]}}).encode()))
+                                    Talk.wfile.flush()
+                                    Talk.sent += 1
+                                except (OSError, ValueError):
+                                    pass
+                    elif cmd == "takeover":
                         threading.Thread(target=takeover, args=(self.call, self.public_url), daemon=True).start()
+                    elif cmd == "talk":
+                        threading.Thread(target=takeover_mic, args=(self.call, self.public_url), daemon=True).start()
+                    elif cmd == "hangup" and getattr(self.call, "taken", False):
+                        threading.Thread(target=hang_up, args=(self.call,), daemon=True).start()
             with Monitor.lock:
                 if q in Monitor.listeners:
                     Monitor.listeners.remove(q)
