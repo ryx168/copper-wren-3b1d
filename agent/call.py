@@ -192,7 +192,7 @@ button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
 <h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始撥號</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始撥號」。按了電話才會撥出。</div><div id="log"></div>
 <script>
-const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[];
+const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[],cap=null;
 function lin2mu(f){let x=Math.max(-1,Math.min(1,f))*32767|0;const sg=x<0?128:0;if(x<0)x=-x;x=Math.min(x,32635)+132;let e=7;for(let m=0x4000;(x&m)==0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
 let micStream=null,micOn=0;
 function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();return ctx}
@@ -230,9 +230,10 @@ let rb=null;function ring(on){if(!on){if(rb){rb.forEach(o=>{try{o.stop()}catch(e
 document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='撥號中…';document.getElementById('ts').disabled=true;
  ac();ring(1);
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
- ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
+ ws.onopen=()=>{st.textContent='已連線。正在撥號，對方電話響鈴中…（對方接起來後才會出現接手按鈕）'};
  ws.onclose=()=>{ring(0);st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){if(m.phone)tk.style.display='block';mc.style.display='block'}
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){cap=m}
+  if(m.answered===1&&cap&&!talking&&!mute){if(cap.phone)tk.style.display='block';mc.style.display='block'}
   if(m.taken===1){mute=1;tk.style.display='none';mc.style.display='none'}
   if(m.taken===2){talking=1;next={};tk.style.display='none';mc.style.display='none';hu.style.display='block'}
   if(m.taken===0){mute=0;talking=0;tk.disabled=false;mc.disabled=false;tk.style.display='block';mc.style.display='block'}
@@ -600,6 +601,9 @@ def takeover(call, public_url):
         if getattr(call, "taken", False):
             return False
         call.taken = True
+    if not getattr(call, "answered", False):
+        mon_send({"status": "對方還沒接聽，現在不能接手。等對方接起來再按。"})
+        return False
     owner = e164(owner)
     sid, token, frm = tw
     mins = float(call.brief.get("takeover_max_minutes", 20))
@@ -630,6 +634,11 @@ def takeover_mic(call, public_url):
         if getattr(call, "taken", False):
             return False
         call.taken = True
+    if not getattr(call, "answered", False):
+        with call.lock:
+            call.taken = False
+        mon_send({"taken": 0, "status": "對方還沒接聽，現在不能接手。等對方接起來再按。"})
+        return False
     sid, token, _ = tw
     hold = call.brief.get("takeover_mic_say", "好的，请稍等，我请本人跟您说。")
     url = "wss://" + public_url.split("://", 1)[1] + Talk.path
@@ -849,6 +858,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(403, "bad signature", "text/plain")
         path = self.path.split("?")[0]
         if path == "/voice":
+            self.call.answered = True
+            mon_send({"answered": 1, "status": "對方已接聽。"})
             return self._reply(200, self.call.opening())
         if path == "/listen":
             return self._reply(200, self.call.heard_answer(params.get("SpeechResult", "").strip()))
