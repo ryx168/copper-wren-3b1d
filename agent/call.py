@@ -190,7 +190,7 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始」。按了「開始」電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始撥號</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始撥號」。按了電話才會撥出。</div><div id="log"></div>
 <script>
 const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[];
 function lin2mu(f){let x=Math.max(-1,Math.min(1,f))*32767|0;const sg=x<0?128:0;if(x<0)x=-x;x=Math.min(x,32635)+132;let e=7;for(let m=0x4000;(x&m)==0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
@@ -205,9 +205,9 @@ document.getElementById('ts').onclick=function(){const b=this;b.disabled=true;ac
     const len=rec.reduce((a,x)=>a+x.length,0),buf=ctx.createBuffer(1,len,ctx.sampleRate),o=buf.getChannelData(0);let k=0;for(const x of rec){o.set(x,k);k+=x.length}
     let pk2=0;for(let i=0;i<len;i++)pk2=Math.max(pk2,Math.abs(o[i]));
     st.textContent=pk2<0.02?'幾乎沒錄到聲音：請檢查麥克風有沒有選對、有沒有靜音。正在播放錄音…':'正在播放剛才的錄音。聽得到就代表喇叭／耳機正常。';
-    const p=ctx.createBufferSource();p.buffer=buf;p.connect(ctx.destination);p.onended=()=>{b.disabled=false;st.textContent=(pk2<0.02?'麥克風好像沒聲音。':'麥克風和喇叭都正常。')+'準備好就按綠色的「開始」。'};p.start()}};
+    const p=ctx.createBufferSource();p.buffer=buf;p.connect(ctx.destination);p.onended=()=>{b.disabled=false;st.textContent=(pk2<0.02?'麥克風好像沒聲音。':'麥克風和喇叭都正常。')+'準備好就按綠色的「開始撥號」。'};p.start()}};
   src.connect(pr);pr.connect(ctx.destination)})
- .catch(()=>{b.disabled=false;st.textContent='開不了麥克風（沒有允許，或這個瀏覽器不支援）。仍然可以按「開始」只聽不講。'})};
+ .catch(()=>{b.disabled=false;st.textContent='開不了麥克風（沒有允許，或這個瀏覽器不支援）。仍然可以按「開始撥號」只聽不講。'})};
 function startMic(){if(micOn)return Promise.resolve();return getMic().then(s=>{micOn=1;
  const src=ctx.createMediaStreamSource(s),pr=ctx.createScriptProcessor(2048,1,1),r=ctx.sampleRate/8000;let acc=0,cnt=0,pos=0;
  pr.onaudioprocess=e=>{if(!talking||!ws||ws.readyState!=1)return;const d=e.inputBuffer.getChannelData(0);
@@ -224,16 +224,19 @@ fetch('/info?k='+encodeURIComponent(location.hash.replace(/^#k=/,''))).then(r=>r
  a('準備撥給：',j.name||'');a('對方號碼：',f(j.to));a('對方會看到的來電號碼：',f(j.from));if(j.takeover)a('接手：','已啟用（會撥您的手機）');
  if(j.open_until)a('頁面開放到：',new Date(j.open_until*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'（之前按按鈕都可以）')
 }).catch(()=>{document.getElementById('inf').textContent='讀不到撥號資料（連結的金鑰不對，或通話工作還沒啟動）。'});
-document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';document.getElementById('ts').disabled=true;
- ac();
+let rb=null;function ring(on){if(!on){if(rb){rb.forEach(o=>{try{o.stop()}catch(e){}});rb=null}return}if(rb)return;
+ const g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);rb=[440,480].map(f=>{const o=ctx.createOscillator();o.frequency.value=f;o.connect(g);o.start();return o});
+ const t=ctx.currentTime;for(let i=0;i<20;i++){g.gain.setValueAtTime(0.08,t+i*6);g.gain.setValueAtTime(0,t+i*6+2)}}
+document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='撥號中…';document.getElementById('ts').disabled=true;
+ ac();ring(1);
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
  ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
- ws.onclose=()=>{st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
+ ws.onclose=()=>{ring(0);st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.cap=='takeover'){if(m.phone)tk.style.display='block';mc.style.display='block'}
   if(m.taken===1){mute=1;tk.style.display='none';mc.style.display='none'}
   if(m.taken===2){talking=1;next={};tk.style.display='none';mc.style.display='none';hu.style.display='block'}
   if(m.taken===0){mute=0;talking=0;tk.disabled=false;mc.disabled=false;tk.style.display='block';mc.style.display='block'}
-  if(m.p){n++;if(!mute)play(m.t,m.p);if(n==1)st.textContent='通話中，正在播放聲音…'}
+  if(m.p){n++;if(n==1){ring(0);document.getElementById('go').textContent='通話中';st.textContent='通話中，正在播放聲音…'}if(!mute)play(m.t,m.p)}
   else if(m.log){const d=document.createElement('div');d.className=m.who=='bot'?'b':'t';d.textContent=(m.who=='bot'?'我方：':'對方（機器轉文字，可能不準）：')+m.log;lg.appendChild(d);scrollTo(0,document.body.scrollHeight)}
   else if(m.status){st.textContent=m.status}}};
 mc.onclick=function(){if(!ws||ws.readyState!=1)return;mc.disabled=true;st.textContent='正在開啟麥克風…（瀏覽器會問是否允許，請按允許）';
@@ -480,9 +483,30 @@ class Call:
     def twiml(body):
         return '<?xml version="1.0" encoding="UTF-8"?><Response>' + body + "</Response>"
 
+    def _voice(self, line):
+        """Text with optional <PLAY:name> markers (brief["media"], owner 12-15: play a recording mid-call) -> TwiML."""
+        media = self.brief.get("media") or {}
+        out = ""
+        for i, part in enumerate(re.split(r"<PLAY:([A-Za-z0-9_-]+)>", line)):
+            if i % 2:
+                if part in media:
+                    url = (getattr(self, "public_url", "") or "") + "/audio/" + urllib.parse.quote(os.path.basename(media[part]))
+                    out += f"<Play>{escape(url)}</Play>"
+                    print(f"[media] playing {part}", flush=True)
+            elif part.strip():
+                out += self.say(part.strip())
+        return out
+
     def _speak(self, line, done):
-        self.transcript.append(("bot", line))
-        self.log("bot", line)
+        shown = re.sub(r"<PLAY:([A-Za-z0-9_-]+)>", lambda m: f"(播放錄音：{m.group(1)})", line)
+        self.transcript.append(("bot", shown))
+        self.log("bot", shown)
+        if self.brief.get("media"):
+            v = self._voice(line)
+            if done:
+                wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
+                return self.twiml(v + wait + "<Hangup/>")
+            return self.twiml(self.gather(v))
         if done:
             wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
             return self.twiml(self.say(line) + wait + "<Hangup/>")
@@ -672,7 +696,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(200, "ok", "text/plain")
         path = self.path.split("?")[0]
         brief = self.call.brief if self.call else {}
-        files = [brief.get("play_first")] + list(((brief.get("clip_flow") or {}).get("clips") or {}).values())
+        files = ([brief.get("play_first")] + list(((brief.get("clip_flow") or {}).get("clips") or {}).values())
+                 + list((brief.get("media") or {}).values()))
         for pf in [f for f in files if f]:
             if path == "/audio/" + urllib.parse.quote(os.path.basename(pf)):
                 data = Path(pf).read_bytes()          # only files the brief names are ever served
