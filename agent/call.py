@@ -65,12 +65,39 @@ import struct
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
+def e164(num):
+    """Phone number -> E.164. 10 digits = North America (+1); 11 digits starting with 1 likewise. Until 12-15 a bare
+    10-digit number only got a "+" in front, which turns 778-xxx-xxxx into +7 78x... - a number in Kazakhstan."""
+    n = str(num or "").strip()
+    d = re.sub(r"\D", "", n)
+    if n.startswith("+"):
+        return "+" + d
+    if len(d) == 10:
+        return "+1" + d
+    if len(d) == 11 and d.startswith("1"):
+        return "+" + d
+    return "+" + d if d else ""
+
+
+def secret_to(spec, key):
+    """brief "to": "enc:<hex>" - the number is encrypted with the monitor key, so this public repo never holds it
+    in clear; the runner learns it only when the owner's monitor page connects with that key."""
+    raw = bytes.fromhex(spec[4:])
+    stream = b""
+    i = 0
+    while len(stream) < len(raw):
+        stream += hashlib.sha256(f"call-to:{key}:{i}".encode()).digest()
+        i += 1
+    return bytes(a ^ b for a, b in zip(raw, stream)).decode("utf-8", "replace")
+
+
 class Monitor:
     stream_path = "/stream/" + secrets.token_urlsafe(18)
     listeners = []
     lock = threading.Lock()
     connected = threading.Event()
     frames = 0
+    key = ""
 
 
 def ws_handshake(h):
@@ -446,6 +473,13 @@ class Call:
         return bool(self.brief.get("clip_flow")) and (self.brain.provider == "scripted" or bool(self.brief.get("clip_flow_always")))
 
     def next_turn(self, heard):
+        # 12-15 test: Twilio said "machine" 30 s in, yet the assistant kept talking to the voicemail for 70 s.
+        if (self.answered_by or "").startswith("machine") and not getattr(self, "vm_hangup", False):
+            self.vm_hangup = True
+            print("[route] AMD says machine mid-call: leaving the voicemail line and hanging up", flush=True)
+            if self.outcome in (None, "spoke_with_person"):
+                self.outcome = "voicemail"
+            return self._speak(self.brief.get("voicemail_message") or self.brief.get("goodbye", "Goodbye."), True)
         if self._clips_on():
             return self._clip_turn(heard)
         if heard:
@@ -498,8 +532,7 @@ def takeover(call, public_url):
         if getattr(call, "taken", False):
             return False
         call.taken = True
-    if owner.isdigit():
-        owner = "+" + owner
+    owner = e164(owner)
     sid, token, frm = tw
     mins = float(call.brief.get("takeover_max_minutes", 20))
     hold = call.brief.get("takeover_say", "请稍等一下，马上有人跟您通话。")
@@ -582,10 +615,12 @@ class Handler(BaseHTTPRequestHandler):
             if not hmac.compare_digest(hashlib.sha256(k.encode()).hexdigest(), want):
                 return self._reply(403, "no", "text/plain")
             to = str(brief.get("to", ""))
-            if to.startswith("env:"):
-                to = os.environ.get(to[4:], "").strip()
+            if to.startswith("enc:"):
+                to = e164(secret_to(to, k))
+            elif to.startswith("env:"):
+                to = e164(os.environ.get(to[4:], "").strip())
             return self._reply(200, json.dumps({"name": brief.get("to_name", ""), "to": to,
-                                                "from": brief.get("from") or os.environ.get("TWILIO_PHONE_NUMBER", ""),
+                                                "from": e164(brief.get("from") or os.environ.get("TWILIO_PHONE_NUMBER", "")),
                                                 "takeover": bool(brief.get("takeover") and os.environ.get("OWNER_PHONE")),
                                                 "open_until": int(getattr(Monitor, "open_until", 0) or 0)}),
                                "application/json")
@@ -618,6 +653,7 @@ class Handler(BaseHTTPRequestHandler):
             if not ws_handshake(self):
                 print("[monitor] listen refused: not a websocket request", flush=True)
                 return self._reply(400, "websocket only", "text/plain")
+            Monitor.key = k
             q = queue.Queue(maxsize=600)                   # ~6 s of both tracks
             threading.Thread(target=mon_writer, args=(q, self.wfile), daemon=True).start()
             with Monitor.lock:
@@ -845,8 +881,7 @@ def live_call(call, public_url):
     sid, token, frm = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"))
     if not (sid and token and frm):
         raise SystemExit("live mode needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_PHONE_NUMBER")
-    if frm.isdigit():        # stored without the plus sign; Twilio wants E.164
-        frm = "+" + frm
+    frm = e164(frm)          # Twilio wants E.164
     limit = int(float(call.brief.get("max_minutes", 5)) * 60)
     if call.brief.get("takeover") and os.environ.get("OWNER_PHONE"):
         # the owner's own conversation must not be cut at the assistant's limit; max_turns still bounds the assistant
@@ -871,13 +906,18 @@ def live_call(call, public_url):
     # "to": "env:NAME" keeps a private number out of this public repo: it is read from that secret at run time and
     # is never written back to the brief, the transcript or a log line (owner 12-15: test call to his own phone).
     to = call.brief["to"]
-    private = to.startswith("env:")
-    if private:
-        to = os.environ.get(to[4:], "").strip().replace(" ", "").replace("-", "")
+    private = to.startswith("env:") or to.startswith("enc:")
+    if to.startswith("enc:"):
+        if not Monitor.key:
+            raise SystemExit("brief 'to' is encrypted but no monitor key arrived")
+        to = e164(secret_to(to, Monitor.key))
+    elif private:
+        to = os.environ.get(to[4:], "").strip()
         if not to:
             raise SystemExit(f"brief 'to' is {call.brief['to']} but that secret is not set for this job")
-        if to.isdigit():
-            to = "+" + to
+        to = e164(to)
+    else:
+        to = e164(to)
     res = twilio("POST", "/Calls.json", sid, token, {
         "To": to, "From": call.brief.get("from", frm),
         "Url": public_url + "/voice", "Method": "POST",
