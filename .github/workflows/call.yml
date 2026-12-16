@@ -37,6 +37,7 @@ jobs:
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+      CALLER_ID: "+17789098868"   # the AI line (owned Twilio number, answered by nas1) - the owner's cell stays private
       OWNER_PHONE: ${{ secrets.OWNER_PHONE }}   # take-over target; only ever sent to Twilio, never logged
       CF_TUNNEL_TOKEN: ${{ secrets.CF_TUNNEL_TOKEN }}   # fixed tunnel on the owner's Cloudflare account (optional)
       CALL_PUBLIC_HOST: call.findbest.me
