@@ -1,39 +1,73 @@
 {
   "id": "test-wife-chant-1215",
   "live": true,
-  "finished_at": "2026-12-16 02:50 UTC",
+  "finished_at": "2026-12-16 02:56 UTC",
   "provider": "cloudflare",
   "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   "scenario": "live",
   "status": "completed",
-  "answered_by": "machine_end_beep",
-  "duration_s": 19,
-  "call_sid": "CAbdd6d691ff216a562a7dfd505eaa631c",
-  "outcome": "owner_took_over",
+  "answered_by": "human",
+  "duration_s": 138,
+  "call_sid": "CA8c27390a74c350809f1ee75459b33b3e",
+  "outcome": "spoke_with_person",
   "keys_pressed": [],
   "facts_heard": {
     "emails": [],
     "phones": [],
     "dates": []
   },
-  "summary": "1. Partial \n2. 对方确认了电话号码和价格 \n3. 需要继续完成电话的剩余步骤",
-  "follow_ups": [],
+  "summary": "1. Partially achieved\n2. She confirmed the chanting sounded good and seemed to appreciate the temple recording, but didn't directly answer some questions.\n3. No follow-up needed as the call is completed.",
+  "follow_ups": [
+    "Check the transcript for names and numbers they gave; watch the call-back email for the documents"
+  ],
   "transcript": [
     {
       "who": "them",
-      "text": "Number 7。"
+      "text": "喂？"
+    },
+    {
+      "who": "bot",
+      "text": "我是Harry的AI电话助理，Harry说您想听佛号，我现在放给您听，您也可以跟着念(播放錄音：chant)。您知道刚才放的是什么吗？"
     },
     {
       "who": "them",
-      "text": "IT IT 5.80。"
+      "text": "好听！"
     },
     {
       "who": "bot",
-      "text": "我是Harry的AI电话助理，Harry说您想听佛号，我现在放给您听，您也可以跟着念(播放錄音：chant)，您知道刚才放的是什么吗？"
+      "text": "刚才放的是印光大师作曲的《南无阿弥陀佛》佛号旋律。再给您放一段杭州灵隐寺师父们念经的录音(播放錄音：temple)。听起来怎么样？"
+    },
+    {
+      "who": "them",
+      "text": "阿弥陀佛。"
     },
     {
       "who": "bot",
-      "text": "(owner took over through the monitor page's microphone)"
+      "text": "您念得真好。听起来似乎很宁静，是吗？我给您讲个笑话，小明问爸爸：「爸爸，我是不是傻孩子啊？」爸爸说：「傻孩子，你怎么会是傻孩子呢？」您觉得这个笑话怎么样？"
+    },
+    {
+      "who": "them",
+      "text": "八十八佛。"
+    },
+    {
+      "who": "bot",
+      "text": "您在念佛号。现在，我问您一个问题：什么东西越洗越脏？"
+    },
+    {
+      "who": "them",
+      "text": "那个挺好。"
+    },
+    {
+      "who": "bot",
+      "text": "您觉得笑话挺好听的。现在，请您猜一下：什么东西越洗越脏？"
+    },
+    {
+      "who": "them",
+      "text": "嗯，不知道。"
+    },
+    {
+      "who": "bot",
+      "text": "没关系，不用担心。答案是水，越洗越脏，因为洗的东西越多，水就越脏。晚安，祝您有个好梦，谢谢您跟我聊天，再见"
     }
   ]
 }
