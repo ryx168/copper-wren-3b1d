@@ -1,0 +1,51 @@
+{
+  "id": "test-wife-greet-1215",
+  "live": true,
+  "finished_at": "2026-12-16 02:17 UTC",
+  "provider": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "scenario": "live",
+  "status": "completed",
+  "answered_by": "human",
+  "duration_s": 106,
+  "call_sid": "CA2d87df1f0cb7edc49303988274577655",
+  "outcome": "owner_took_over",
+  "keys_pressed": [],
+  "facts_heard": {
+    "emails": [],
+    "phones": [],
+    "dates": []
+  },
+  "summary": "1. Achieved\n2. The other party confirmed they were doing well today and thanked for the call.\n3. No follow-up needed as the call was completed and the owner took over.",
+  "follow_ups": [],
+  "transcript": [
+    {
+      "who": "them",
+      "text": "Hello！"
+    },
+    {
+      "who": "bot",
+      "text": "不好意思，打扰您了，我是Harry的AI电话助理，他请我打来跟您说几句话。"
+    },
+    {
+      "who": "them",
+      "text": "你请讲！"
+    },
+    {
+      "who": "bot",
+      "text": "谢谢您平时对家里和工作的付出，真的很辛苦，希望您要注意休息，Harry对您非常感谢，我现在送您几句《茉莉花》，好一朵美丽的茉莉花，好一朵美丽的茉莉花，芬芳美丽满枝桠，又香又白人人夸。让我来将你摘下，送给别人家。茉莉花呀茉莉花。今天过得好吗？"
+    },
+    {
+      "who": "them",
+      "text": "天天快挺好的，谢谢你哎，真a i a真。"
+    },
+    {
+      "who": "bot",
+      "text": "很高兴听说您今天过得挺好，谢谢您的分享，希望您每天都很开心，Harry可能会直接跟您聊聊，谢谢，再见"
+    },
+    {
+      "who": "bot",
+      "text": "(owner took over through the monitor page's microphone)"
+    }
+  ]
+}
