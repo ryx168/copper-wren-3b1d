@@ -47,6 +47,9 @@ def system_prompt(brief):
         if disclose else
         f"On your first turn, say that you are calling on behalf of {brief['on_behalf_of']}."
     )
+    md = brief.get("media") or {}
+    media = ("\nRECORDINGS YOU CAN PLAY\n" + "\n".join(f"- <PLAY:{k}> plays: {(brief.get('media_text') or {}).get(k, k)}" for k in md)
+             + "\nTo play one, write its marker exactly where it should play inside your line, then stop and let them answer.\n") if md else ""
     return f"""You are {brief.get('caller_name', 'an assistant')}, making a phone call to {brief.get('to_name', 'the other party')} on behalf of {brief['on_behalf_of']}.
 
 GOAL OF THE CALL
@@ -54,7 +57,7 @@ GOAL OF THE CALL
 
 FACTS YOU MAY USE (the only things you know - never invent names, dates, numbers or prices)
 {facts}
-{questions}{must_not}{callback}
+{questions}{must_not}{callback}{media}
 HOW TO SPEAK
 - This is a live phone call. Reply with ONLY the next thing you say out loud: one or two short sentences, no lists, no markdown, no stage directions, no quotation marks.
 - Speak {lang}. Keep it natural and polite; let the other person finish their thought.
