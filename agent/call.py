@@ -190,11 +190,25 @@ MONITOR_PAGE = """<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><met
 button{font-size:22px;padding:16px 26px;border:0;border-radius:12px;background:#2e7d32;color:#fff;width:100%}
 #st{margin:14px 0;padding:10px;border-radius:8px;background:#222}#log div{padding:6px 0;border-bottom:1px solid #333}
 .b{color:#8ab4f8}.t{color:#ffd54f}small{color:#999}</style>
-<h2>通話監聽（對方聽不到你）</h2><button id="go">開始監聽</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">請按上面的按鈕。按了之後電話才會撥出。</div><div id="log"></div>
+<h2>通話監聽（對方聽不到你，除非你按接手）</h2><button id="ts" style="background:#1565c0;font-size:19px">測試麥克風和喇叭（錄 3 秒再播給你聽）</button><div id="lv" style="height:12px;margin:8px 0 14px;background:#333;border-radius:6px;overflow:hidden"><div id="lvb" style="height:100%;width:0;background:#66bb6a"></div></div><button id="go">開始</button><button id="mc" style="display:none;margin-top:12px;background:#c62828">我來接手（用這個網頁的麥克風講）</button><button id="hu" style="display:none;margin-top:12px;background:#555">掛斷電話</button><button id="tk" style="display:none;margin-top:12px;background:#6d4c41;font-size:17px">改用我的手機接手（撥我的手機）</button><div style="color:#999;font-size:14px;margin-top:6px">用麥克風接手時請戴耳機，避免回音。</div><div id="inf" style="margin:14px 0;padding:10px;border-radius:8px;background:#1b2a3a;font-size:19px">正在讀取要撥打的號碼…</div><div id="st">先按藍色按鈕測試麥克風和喇叭（可略過），再按綠色的「開始」。按了「開始」電話才會撥出。</div><div id="log"></div>
 <script>
 const st=document.getElementById('st'),lg=document.getElementById('log'),tk=document.getElementById('tk'),mc=document.getElementById('mc'),hu=document.getElementById('hu');let ctx,next={},n=0,mute=0,ws,talking=0,micbuf=[];
 function lin2mu(f){let x=Math.max(-1,Math.min(1,f))*32767|0;const sg=x<0?128:0;if(x<0)x=-x;x=Math.min(x,32635)+132;let e=7;for(let m=0x4000;(x&m)==0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
-function startMic(){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(s=>{
+let micStream=null,micOn=0;
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();return ctx}
+function getMic(){return micStream?Promise.resolve(micStream):navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(s=>micStream=s)}
+document.getElementById('ts').onclick=function(){const b=this;b.disabled=true;ac();st.textContent='請允許使用麥克風，然後對著它說幾句話（3 秒）…';
+ getMic().then(s=>{const src=ctx.createMediaStreamSource(s),pr=ctx.createScriptProcessor(2048,1,1),rec=[],lvb=document.getElementById('lvb');let t0=ctx.currentTime;
+  st.textContent='錄音中，請說話…（綠色條會跟著你的聲音動）';
+  pr.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));lvb.style.width=Math.min(100,pk*220)+'%';
+   if(ctx.currentTime-t0<3){rec.push(new Float32Array(d))}else if(pr.onaudioprocess){pr.onaudioprocess=null;src.disconnect();pr.disconnect();lvb.style.width='0';
+    const len=rec.reduce((a,x)=>a+x.length,0),buf=ctx.createBuffer(1,len,ctx.sampleRate),o=buf.getChannelData(0);let k=0;for(const x of rec){o.set(x,k);k+=x.length}
+    let pk2=0;for(let i=0;i<len;i++)pk2=Math.max(pk2,Math.abs(o[i]));
+    st.textContent=pk2<0.02?'幾乎沒錄到聲音：請檢查麥克風有沒有選對、有沒有靜音。正在播放錄音…':'正在播放剛才的錄音。聽得到就代表喇叭／耳機正常。';
+    const p=ctx.createBufferSource();p.buffer=buf;p.connect(ctx.destination);p.onended=()=>{b.disabled=false;st.textContent=(pk2<0.02?'麥克風好像沒聲音。':'麥克風和喇叭都正常。')+'準備好就按綠色的「開始」。'};p.start()}};
+  src.connect(pr);pr.connect(ctx.destination)})
+ .catch(()=>{b.disabled=false;st.textContent='開不了麥克風（沒有允許，或這個瀏覽器不支援）。仍然可以按「開始」只聽不講。'})};
+function startMic(){if(micOn)return Promise.resolve();return getMic().then(s=>{micOn=1;
  const src=ctx.createMediaStreamSource(s),pr=ctx.createScriptProcessor(2048,1,1),r=ctx.sampleRate/8000;let acc=0,cnt=0,pos=0;
  pr.onaudioprocess=e=>{if(!talking||!ws||ws.readyState!=1)return;const d=e.inputBuffer.getChannelData(0);
   for(let i=0;i<d.length;i++){acc+=d[i];cnt++;pos++;if(pos>=r){pos-=r;micbuf.push(lin2mu(acc/cnt));acc=0;cnt=0}}
@@ -210,8 +224,8 @@ fetch('/info?k='+encodeURIComponent(location.hash.replace(/^#k=/,''))).then(r=>r
  a('準備撥給：',j.name||'');a('對方號碼：',f(j.to));a('對方會看到的來電號碼：',f(j.from));if(j.takeover)a('接手：','已啟用（會撥您的手機）');
  if(j.open_until)a('頁面開放到：',new Date(j.open_until*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'（之前按按鈕都可以）')
 }).catch(()=>{document.getElementById('inf').textContent='讀不到撥號資料（連結的金鑰不對，或通話工作還沒啟動）。'});
-document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';
- ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+document.getElementById('go').onclick=function(){this.disabled=true;this.textContent='監聽中…';document.getElementById('ts').disabled=true;
+ ac();
  const k=location.hash.replace(/^#k=/,'');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/listen?k='+encodeURIComponent(k));
  ws.onopen=()=>{st.textContent='已連線。正在撥號，請稍候…'};
  ws.onclose=()=>{st.textContent='連線已結束（通話結束或連結失效）。聲音片段共 '+n+' 個。'};
