@@ -294,8 +294,10 @@ class Call:
     def gather(self, inner):
         wait = self.brief.get("turn_timeout")       # 12-14: seconds of silence to sit through before the turn counts as empty
         t = f'timeout="{int(wait)}" ' if wait else ""
+        # owner 12-15 「要等她說完，不能插話」: "auto" ends her turn at the first short pause; a brief can ask for more
+        st = self.brief.get("speech_timeout", "auto")
         return (f'<Gather input="speech" action="/turn" method="POST" language="{self.language}" {t}'
-                f'speechTimeout="auto" actionOnEmptyResult="true">{inner}</Gather>')
+                f'speechTimeout="{st}" actionOnEmptyResult="true">{inner}</Gather>')
 
     def listen(self, inner=""):
         """Hear what answered: a greeting, a phone menu or a voicemail greeting."""
