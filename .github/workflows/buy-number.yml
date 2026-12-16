@@ -1,0 +1,62 @@
+name: buy-number
+# owner 12-15 "買 778-887- with lucky number": find the luckiest 778-887-xxxx voice+SMS number and buy it.
+# The repo and its logs are public, so numbers are printed only RSA-encrypted (agent/recording.pub).
+on:
+  workflow_dispatch:
+    inputs:
+      buy:
+        description: "yes = buy the best one; no = only list"
+        default: "no"
+permissions:
+  contents: read
+jobs:
+  buy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+      BUY: ${{ inputs.buy }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: python
+        run: |
+          import os, json, base64, urllib.request, urllib.parse, subprocess
+          sid, tok = os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"]
+          def api(p, data=None):
+              r = urllib.request.Request("https://api.twilio.com/2010-04-01/Accounts/" + sid + p,
+                                         urllib.parse.urlencode(data).encode() if data else None)
+              r.add_header("Authorization", "Basic " + base64.b64encode(f"{sid}:{tok}".encode()).decode())
+              try:
+                  return json.load(urllib.request.urlopen(r, timeout=30))
+              except urllib.error.HTTPError as e:
+                  return {"error": e.code, "body": e.read().decode()[:400]}
+          def score(n):                       # last 4 digits: 8 = 發, 9 = 久, 6 = 順; 4 sounds like 死
+              t = n[-4:]
+              s = sum({"8": 3, "9": 2, "6": 2}.get(c, 0) for c in t) - 5 * t.count("4")
+              return s + (3 if len(set(t)) == 1 else 0) + (2 if t[:2] == t[2:] else 0)
+          found = {}
+          for pat in ("778887****", "7788878***", "778887*8**", "778887**8*", "778887***8"):
+              q = "/AvailablePhoneNumbers/CA/Local.json?" + urllib.parse.urlencode(
+                  {"Contains": pat, "VoiceEnabled": "true", "SmsEnabled": "true", "PageSize": 50})
+              res = api(q)
+              if "error" in res:
+                  print("search", pat, "->", res["error"]); continue
+              for x in res.get("available_phone_numbers", []):
+                  found[x["phone_number"]] = x.get("locality") or ""
+          ranked = sorted(found, key=score, reverse=True)
+          print("found", len(ranked), "778-887 numbers; best scores", [score(n) for n in ranked[:8]])
+          out = {"candidates": [[n, score(n), found[n]] for n in ranked[:12]]}
+          if os.environ.get("BUY") == "yes" and ranked:
+              for n in ranked[:3]:
+                  r = api("/IncomingPhoneNumbers.json", {"PhoneNumber": n, "FriendlyName": "AI answering line"})
+                  if "error" not in r:
+                      out["bought"] = n; print("bought one, ending", n[-2:]); break
+                  out.setdefault("errors", []).append([n[-2:], r["error"], r["body"]])
+                  print("buy failed:", r["error"], r["body"][:300])
+          open("o.json", "w").write(json.dumps(out))
+          key = os.urandom(32).hex(); open("k", "w").write(key)
+          subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-pass", "file:k", "-in", "o.json", "-out", "o.enc"], check=True)
+          subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", "agent/recording.pub", "-pkeyopt", "rsa_padding_mode:oaep", "-in", "k", "-out", "k.enc"], check=True)
+          print("ENC-KEY", base64.b64encode(open("k.enc", "rb").read()).decode())
+          print("ENC-OUT", base64.b64encode(open("o.enc", "rb").read()).decode())
