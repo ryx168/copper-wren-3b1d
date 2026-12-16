@@ -136,13 +136,41 @@ def finish_call(call):
         encoding="utf-8")
     said = "；".join(them) or "（沒有說話）"
     body = f"AI 接聽來電 {call.caller or '不明號碼'}，{started:%m-%d %H:%M}，{call.duration or 0} 秒。對方說：{said}"
-    if OWNER and NUMBER:
+    notify(call, started, said, body)
+    CALLS.pop(call.sid, None)
+
+
+NOTIFY_TO = os.environ.get("ANSWER_NOTIFY_TO", "harry@superesolutions.com")
+
+
+def notify(call, started, said, body):
+    """Owner 12-15 「not let Twilio send message to my phone, find a free way」: an email to his own mailbox on mail9,
+    handed to mail9's local sendmail over ssh - no SMS cost. (ANSWER_NOTIFY=sms brings the paid SMS back.)"""
+    if os.environ.get("ANSWER_NOTIFY") == "sms" and OWNER and NUMBER:
         try:
             C.twilio("POST", "/Messages.json", SID, TOKEN, {"From": NUMBER, "To": OWNER, "Body": body[:1400]})
             note(f"call {call.sid}: SMS sent to the owner")
         except Exception as e:
             note(f"call {call.sid}: SMS failed ({type(e).__name__})")
-    CALLS.pop(call.sid, None)
+        return
+    from email.message import EmailMessage
+    from email.utils import formatdate, make_msgid
+    m = EmailMessage()
+    m["From"] = "AI 電話專線 <ai-line@superesolutions.com>"
+    m["To"] = NOTIFY_TO
+    m["Subject"] = f"AI 接聽來電 {call.caller or '不明號碼'} {started:%m-%d %H:%M}（{call.duration or 0} 秒）"
+    m["Date"] = formatdate(localtime=True)
+    m["Message-ID"] = make_msgid(domain="superesolutions.com")
+    lines = [f"{'AI' if w == 'bot' else '對方'}：{t}" for w, t in call.transcript]
+    m.set_content(f"來電號碼：{call.caller or '不明'}\n時間：{started:%Y-%m-%d %H:%M} MST\n長度：{call.duration or 0} 秒\n\n"
+                  f"對方說：{said}\n\n完整對話：\n" + "\n".join(lines) +
+                  "\n\n錄音已加密保存在 nas1 /root/call-line/recordings/（請 Claude 整理成錄音網頁）。\n")
+    try:
+        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "mail9", "/usr/sbin/sendmail", "-t", "-oi"],
+                           input=m.as_bytes(), capture_output=True, timeout=60)
+        note(f"call {call.sid}: email to the owner {'sent' if r.returncode == 0 else 'FAILED rc=' + str(r.returncode)}")
+    except Exception as e:
+        note(f"call {call.sid}: email failed ({type(e).__name__})")
 
 
 def tunnel():
