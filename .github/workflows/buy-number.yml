@@ -45,12 +45,14 @@ jobs:
           for c in ("8888", "888", "8868", "6888", "1688", "168", "668", "8899", "999", "666", "88"):   # 12-15: no 778-887 left
               searches.append({"AreaCode": "778", "Contains": c})
           WANT = os.environ.get("WANT", "")
-          if WANT:
+          if WANT.startswith("near:"):          # 12-15: Vancouver-area numbers only (local for landlines)
+              searches = [{"AreaCode": a, "InLocality": loc} for a in ("778", "604", "236") for loc in WANT[5:].split(",")]
+          elif WANT:
               searches = [{"Contains": WANT}]
           for sq in searches:
-              pat = sq["Contains"]
+              pat = sq.get("Contains") or sq.get("InLocality")
               q = "/AvailablePhoneNumbers/CA/Local.json?" + urllib.parse.urlencode(
-                  dict(sq, VoiceEnabled="true", SmsEnabled="true", PageSize=50))
+                  dict(sq, VoiceEnabled="true", SmsEnabled="true", PageSize=100))
               res = api(q)
               if "error" in res:
                   print("search", pat, "->", res["error"]); continue
@@ -59,7 +61,7 @@ jobs:
           ranked = sorted(found, key=score, reverse=True)
           print("found", len(ranked), "numbers; best scores", [score(n) for n in ranked[:8]])
           out = {"candidates": [[n, score(n), found[n]] for n in ranked[:25]]}
-          if os.environ.get("BUY") == "yes" and ranked:
+          if os.environ.get("BUY") == "yes" and ranked and not WANT.startswith("near:"):
               for n in ranked[:3]:
                   r = api("/IncomingPhoneNumbers.json", {"PhoneNumber": n, "FriendlyName": "AI answering line"})
                   if "error" not in r:
