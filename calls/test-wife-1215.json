@@ -1,0 +1,60 @@
+{
+  "to": "enc:0e4d9ce59d3fb8444f4a",
+  "to_name": "測試：打給太太",
+  "on_behalf_of": "Harry",
+  "caller_name": "Harry 的 AI 电话助理",
+  "language": "zh-CN",
+  "goal": "这是 Harry 安排的测试电话，测试他的 AI 电话助理。表明你是 Harry 的 AI 电话助理、这是测试电话；请对方随便说几句话；问她声音听得清不清楚、语速是否合适；然后道谢并结束通话。",
+  "facts": [
+    "Harry 正在测试他新做的 AI 电话助理",
+    "这通电话只是测试，不需要对方做任何事",
+    "Harry 本人可能在旁边听，也可能会接手通话"
+  ],
+  "questions": [
+    "我的声音听得清楚吗？",
+    "说话速度合适吗，太快还是太慢？"
+  ],
+  "must_not": [
+    "询问或说出任何个人资料、地址、密码或银行资料",
+    "推销或要求对方做任何事",
+    "对方不方便时纠缠：道谢后马上结束",
+    "说「我刚才说过了」之类的话：对方没听清就耐心、简短地再说一次"
+  ],
+  "disclose_ai": true,
+  "voicemail_message": "您好，这是 Harry 的 AI 电话助理打来的测试电话，不用回电。谢谢，再见。",
+  "voicemail_times": 1,
+  "reprompt": "您好，请问听得到我的声音吗？",
+  "goodbye": "好的，谢谢您帮忙测试，再见。",
+  "menu": {
+    "max_steps": 0
+  },
+  "max_hold_seconds": 20,
+  "max_minutes": 4,
+  "max_turns": 8,
+  "ring_seconds": 40,
+  "live": true,
+  "intro_say": "您好，这通电话会录音。",
+  "record": true,
+  "turn_timeout": 12,
+  "max_empty_turns": 3,
+  "monitor_sha256": "de2a6c249b4445b15836ddcf16059311737c8ab9887355aaa55d9fb359ebd971",
+  "monitor_wait_seconds": 19200,
+  "takeover": true,
+  "simulate": {
+    "scenarios": [
+      {
+        "name": "answers",
+        "amd": "human",
+        "answer": [
+          "喂？"
+        ],
+        "script": [
+          "你是谁？",
+          "听得清楚",
+          "可以，不快",
+          "好，拜拜"
+        ]
+      }
+    ]
+  }
+}
