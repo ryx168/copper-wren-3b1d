@@ -75,14 +75,27 @@ class Answer(C.Handler):
         return self._reply(404, "not found", "text/plain")
 
 
+ALLOW_AREAS = [a.strip() for a in os.environ.get("ANSWER_ALLOW_AREAS", "604,778,236").split(",") if a.strip()]
+
+
+def local_caller(frm):
+    """Owner 12-15 「如果是長途，拒絕接電話」: answer only Lower Mainland numbers (+1 604/778/236). Anything else -
+    other area codes, other countries, hidden numbers - is rejected before it is answered, so nobody is billed."""
+    d = re.sub(r"\D", "", frm or "")
+    return len(d) == 11 and d[0] == "1" and d[1:4] in ALLOW_AREAS
+
+
 def start_call(sid, params):
+    frm = params.get("From", "")
+    if not local_caller(frm):
+        note(f"call {sid} from {masked(frm)} rejected: not a local (604/778/236) number")
+        return C.Call.twiml('<Reject reason="busy"/>')
     day = datetime.now(MST).strftime("%Y-%m-%d")
     with LOCK:
         if TODAY["day"] != day:
             TODAY.update(day=day, n=0)
         TODAY["n"] += 1
         over = TODAY["n"] > DAILY_CAP
-    frm = params.get("From", "")
     if over:
         note(f"call {sid} from {masked(frm)} refused: over the daily cap of {DAILY_CAP}")
         return C.Call.twiml('<Say language="cmn-CN" voice="Polly.Zhiyu-Neural">您好，Harry 现在不方便接听，请稍后再打。</Say><Hangup/>')
@@ -137,7 +150,9 @@ def tunnel():
     p = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PORT}"],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     deadline = time.time() + 60
+    seen = []
     for line in p.stdout:
+        seen = (seen + [line.strip()[-160:]])[-4:]
         m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
         if m:
             threading.Thread(target=lambda: [None for _ in p.stdout], daemon=True).start()   # keep draining
@@ -145,7 +160,7 @@ def tunnel():
         if time.time() > deadline:
             break
     p.kill()
-    raise RuntimeError("no tunnel URL")
+    raise RuntimeError("no tunnel URL; cloudflared said: " + " | ".join(seen))
 
 
 def point_number(url):
