@@ -779,7 +779,7 @@ class Handler(BaseHTTPRequestHandler):
             elif to.startswith("env:"):
                 to = e164(os.environ.get(to[4:], "").strip())
             return self._reply(200, json.dumps({"name": brief.get("to_name", ""), "to": to,
-                                                "from": e164(brief.get("from") or os.environ.get("TWILIO_PHONE_NUMBER", "")),
+                                                "from": e164(brief.get("from") or os.environ.get("CALLER_ID") or os.environ.get("TWILIO_PHONE_NUMBER", "")),
                                                 "takeover": bool(brief.get("takeover") and os.environ.get("OWNER_PHONE")),
                                                 "open_until": int(getattr(Monitor, "open_until", 0) or 0)}),
                                "application/json")
@@ -1088,6 +1088,9 @@ def twilio(method, path, sid, token, data=None):
 
 def live_call(call, public_url):
     sid, token, frm = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"))
+    # owner 12-15 「做第 2 點」: calls show the AI line (a Twilio-owned number, CALLER_ID in the workflow), not his own
+    # cell; a brief may still name its own "from"
+    frm = call.brief.get("from") or os.environ.get("CALLER_ID") or frm
     if not (sid and token and frm):
         raise SystemExit("live mode needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_PHONE_NUMBER")
     frm = e164(frm)          # Twilio wants E.164
