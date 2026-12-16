@@ -7,6 +7,9 @@ on:
       buy:
         description: "yes = buy the best one; no = only list"
         default: "no"
+      want:
+        description: "exact number to buy, digits only (e.g. 17785551888); empty = best found"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -17,6 +20,7 @@ jobs:
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
       BUY: ${{ inputs.buy }}
+      WANT: ${{ inputs.want }}
     steps:
       - uses: actions/checkout@v4
       - shell: python
@@ -32,21 +36,29 @@ jobs:
               except urllib.error.HTTPError as e:
                   return {"error": e.code, "body": e.read().decode()[:400]}
           def score(n):                       # last 4 digits: 8 = 發, 9 = 久, 6 = 順; 4 sounds like 死
-              t = n[-4:]
-              s = sum({"8": 3, "9": 2, "6": 2}.get(c, 0) for c in t) - 5 * t.count("4")
+              t, seven = n[-4:], n[-7:]
+              s = sum({"8": 3, "9": 2, "6": 2}.get(c, 0) for c in t) - 5 * seven.count("4") + seven.count("8")
+              s += 4 if n.startswith("+1778887") else 0
               return s + (3 if len(set(t)) == 1 else 0) + (2 if t[:2] == t[2:] else 0)
           found = {}
-          for pat in ("778887****", "7788878***", "778887*8**", "778887**8*", "778887***8"):
+          searches = [{"Contains": "778887****"}, {"Contains": "7788878***"}]
+          for c in ("8888", "888", "8868", "6888", "1688", "168", "668", "8899", "999", "666", "88"):   # 12-15: no 778-887 left
+              searches.append({"AreaCode": "778", "Contains": c})
+          WANT = os.environ.get("WANT", "")
+          if WANT:
+              searches = [{"Contains": WANT}]
+          for sq in searches:
+              pat = sq["Contains"]
               q = "/AvailablePhoneNumbers/CA/Local.json?" + urllib.parse.urlencode(
-                  {"Contains": pat, "VoiceEnabled": "true", "SmsEnabled": "true", "PageSize": 50})
+                  dict(sq, VoiceEnabled="true", SmsEnabled="true", PageSize=50))
               res = api(q)
               if "error" in res:
                   print("search", pat, "->", res["error"]); continue
               for x in res.get("available_phone_numbers", []):
                   found[x["phone_number"]] = x.get("locality") or ""
           ranked = sorted(found, key=score, reverse=True)
-          print("found", len(ranked), "778-887 numbers; best scores", [score(n) for n in ranked[:8]])
-          out = {"candidates": [[n, score(n), found[n]] for n in ranked[:12]]}
+          print("found", len(ranked), "numbers; best scores", [score(n) for n in ranked[:8]])
+          out = {"candidates": [[n, score(n), found[n]] for n in ranked[:25]]}
           if os.environ.get("BUY") == "yes" and ranked:
               for n in ranked[:3]:
                   r = api("/IncomingPhoneNumbers.json", {"PhoneNumber": n, "FriendlyName": "AI answering line"})
