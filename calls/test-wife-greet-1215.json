@@ -1,0 +1,60 @@
+{
+  "to": "enc:0e4d9ce59d3fb8444f4a",
+  "to_name": "太太（問候、唱幾句歌）",
+  "on_behalf_of": "她先生 Harry",
+  "caller_name": "Harry 的 AI 电话助理",
+  "language": "zh-CN",
+  "goal": "代 Harry 打电话问候他太太：先说明你是 Harry 的 AI 电话助理，Harry 请你打来跟她说几句话。谢谢她平时照顾家里、工作这么辛苦，说几句温暖关心的话（例如：辛苦了，要注意休息，Harry 很感谢你）。然后说要送她一首歌，把下面「歌词」那一条里的几句歌词完整念出来。最后问她今天过得好不好，听她说完，温柔地道别。",
+  "facts": [
+    "Harry 请你打这通电话问候他太太，表达感谢和关心",
+    "歌词（中国民歌《茉莉花》，第一段，要完整念出）：好一朵美丽的茉莉花，好一朵美丽的茉莉花，芬芳美丽满枝桠，又香又白人人夸。让我来将你摘下，送给别人家。茉莉花呀茉莉花。",
+    "你不能真的唱歌，只能把歌词慢慢、有感情地念出来；可以先说「我唱得不好，送你几句《茉莉花》」",
+    "Harry 本人可能在旁边听，也可能会直接接过电话跟她说话"
+  ],
+  "questions": [
+    "今天过得好吗？"
+  ],
+  "must_not": [
+    "询问或说出任何个人资料、地址、密码或银行资料",
+    "编造 Harry 没说过的承诺、计划或事情",
+    "说太久：问候、念歌词、问一句近况，然后就道别",
+    "说「我刚才说过了」之类的话：对方没听清就耐心、简短地再说一次"
+  ],
+  "disclose_ai": true,
+  "voicemail_message": "您好，这是 Harry 的 AI 电话助理。Harry 请我打来跟您说一声：辛苦了，要多注意休息，他很感谢您。再见。",
+  "voicemail_times": 1,
+  "reprompt": "您好，听得到我的声音吗？",
+  "goodbye": "那就不打扰您了，Harry 说辛苦了，要好好休息，再见。",
+  "menu": {
+    "max_steps": 0
+  },
+  "max_hold_seconds": 20,
+  "max_minutes": 5,
+  "max_turns": 8,
+  "ring_seconds": 40,
+  "live": true,
+  "intro_say": "您好，这通电话会录音。",
+  "record": true,
+  "turn_timeout": 12,
+  "max_empty_turns": 3,
+  "monitor_sha256": "de2a6c249b4445b15836ddcf16059311737c8ab9887355aaa55d9fb359ebd971",
+  "monitor_wait_seconds": 19200,
+  "takeover": true,
+  "simulate": {
+    "scenarios": [
+      {
+        "name": "answers",
+        "amd": "human",
+        "answer": [
+          "喂？"
+        ],
+        "script": [
+          "哦，是吗",
+          "好啊",
+          "还好，有点累",
+          "好，拜拜"
+        ]
+      }
+    ]
+  }
+}
