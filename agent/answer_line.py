@@ -75,11 +75,11 @@ class Answer(C.Handler):
         return self._reply(404, "not found", "text/plain")
 
 
-ALLOW_AREAS = [a.strip() for a in os.environ.get("ANSWER_ALLOW_AREAS", "604,778,236").split(",") if a.strip()]
+ALLOW_AREAS = [a.strip() for a in os.environ.get("ANSWER_ALLOW_AREAS", "604,778,236,800,833,844,855,866,877,888").split(",") if a.strip()]
 
 
 def local_caller(frm):
-    """Owner 12-15 「如果是長途，拒絕接電話」: answer only Lower Mainland numbers (+1 604/778/236). Anything else -
+    """Owner 12-15 「如果是長途，拒絕接電話」: answer only Lower Mainland numbers (+1 604/778/236) and toll-free callbacks from businesses (800/833/844/855/866/877/888). Anything else -
     other area codes, other countries, hidden numbers - is rejected before it is answered, so nobody is billed."""
     d = re.sub(r"\D", "", frm or "")
     return len(d) == 11 and d[0] == "1" and d[1:4] in ALLOW_AREAS
