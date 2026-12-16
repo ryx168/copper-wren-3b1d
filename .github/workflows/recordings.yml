@@ -17,7 +17,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add recordings/*.enc recordings/index.json
+          git add -f recordings/*.enc recordings/index.json   # recordings/ is ignored so a clear mp3 can never slip in; only .enc is forced
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git commit -m "recordings: encrypted copies"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i * 5)); done
