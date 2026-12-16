@@ -316,7 +316,11 @@ class Call:
                 self.transcript.append(("bot", f"(pressed {d} on answer)"))
                 self.log("bot", f"(pressed {d} on answer)")
                 return self.twiml(f'<Play digits="{w}{d}"/>' + self.listen())
-            return self.twiml(self._stream() + self.listen())
+            hello = self.brief.get("answer_hello", "")
+            if hello:
+                self.transcript.append(("bot", hello))
+                self.log("bot", hello)
+            return self.twiml(self._stream() + self.listen(self.say(hello) if hello else ""))
 
     def _stream(self):
         pu = getattr(self, "public_url", "")
@@ -478,6 +482,12 @@ class Call:
             url = (getattr(self, "public_url", "") or "") + "/audio/" + urllib.parse.quote(os.path.basename(pf))
             return self.twiml(self.gather((self.say(intro) if intro else "") + f"<Play>{escape(url)}</Play>"))
         line, done = strip_marker(self._think())
+        intro = self.brief.get("intro_say", "")
+        if intro and not getattr(self, "intro_said", False):
+            # 12-15: with a model the intro (apology + "this call is recorded") was never spoken - always say it first
+            self.intro_said = True
+            if intro.strip("。. ")[:6] not in line:        # the model sometimes says it itself - never twice
+                line = intro + " " + line
         return self._speak(line, done)
 
     @staticmethod
@@ -502,6 +512,12 @@ class Call:
         shown = re.sub(r"<PLAY:([A-Za-z0-9_-]+)>", lambda m: f"(播放錄音：{m.group(1)})", line)
         self.transcript.append(("bot", shown))
         self.log("bot", shown)
+        if self.brief.get("no_barge_in"):
+            v = self._voice(line)
+            if done:
+                wait = '<Pause length="5"/>' if (Monitor.listeners and self.brief.get("takeover")) else ""
+                return self.twiml(v + wait + "<Hangup/>")
+            return self.twiml(v + self.gather(""))
         if self.brief.get("media"):
             v = self._voice(line)
             if done:
