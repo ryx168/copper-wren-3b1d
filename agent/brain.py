@@ -47,10 +47,15 @@ def system_prompt(brief):
         if disclose else
         f"On your first turn, say that you are calling on behalf of {brief['on_behalf_of']}."
     )
+    if brief.get("inbound"):
+        # 12-15 answering line: someone called Harry's number and the assistant picked up
+        intro = f"On your first turn, greet them and say you are {brief['on_behalf_of']}'s AI assistant answering the phone."
     md = brief.get("media") or {}
     media = ("\nRECORDINGS YOU CAN PLAY\n" + "\n".join(f"- <PLAY:{k}> plays: {(brief.get('media_text') or {}).get(k, k)}" for k in md)
              + "\nTo play one, write its marker exactly where it should play inside your line, then stop and let them answer.\n") if md else ""
-    return f"""You are {brief.get('caller_name', 'an assistant')}, making a phone call to {brief.get('to_name', 'the other party')} on behalf of {brief['on_behalf_of']}.
+    role = (f"answering a phone call made to {brief['on_behalf_of']}'s number" if brief.get("inbound") else
+            f"making a phone call to {brief.get('to_name', 'the other party')} on behalf of {brief['on_behalf_of']}")
+    return f"""You are {brief.get('caller_name', 'an assistant')}, {role}.
 
 GOAL OF THE CALL
 {brief['goal']}
